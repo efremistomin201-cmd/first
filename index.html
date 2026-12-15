@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Портфолио</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Courier New', monospace; background: #0a0a0a; color: #fff; min-height: 100vh; overflow-x: hidden; }
+  .screen { display: none; min-height: 100vh; width: 100%; }
+  .screen.active { display: flex; }
+  #intro { flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 20px; }
+  .loader-container { position: relative; width: 120px; height: 120px; cursor: pointer; user-select: none; }
+  .spinner { width: 120px; height: 120px; border: 8px solid rgba(255,255,255,0.1); border-top: 8px solid #fff; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .eyes { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; gap: 18px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+  .eyes.visible { opacity: 1; }
+  .eye { width: 18px; height: 18px; background: #fff; border-radius: 50%; position: relative; animation: eyeLook 3s infinite ease-in-out; }
+  .eye::after { content: ''; position: absolute; width: 8px; height: 8px; background: #000; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); animation: pupilLook 3s infinite ease-in-out; }
+  @keyframes eyeLook { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  @keyframes pupilLook { 0%, 20% { transform: translate(-50%, -50%); } 25%, 45% { transform: translate(-20%, -30%); } 50%, 70% { transform: translate(-80%, -30%); } 75%, 95% { transform: translate(-50%, -50%); } }
+  .cross-eyes { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; gap: 18px; opacity: 0; pointer-events: none; transition: opacity 0.5s; }
+  .cross-eyes.visible { opacity: 1; }
+  .cross-eye { position: relative; width: 20px; height: 20px; }
+  .cross-eye::before, .cross-eye::after { content: ''; position: absolute; top: 50%; left: 50%; width: 20px; height: 3px; background: #fff; border-radius: 2px; }
+  .cross-eye::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .cross-eye::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .loader-container:hover .spinner { border-top-color: #ff4444; }
+  .dialogue-box { min-height: 60px; max-width: 600px; text-align: center; font-size: 20px; color: #fff; line-height: 1.6; padding: 0 20px; }
+  .dialogue-box .char { opacity: 0; animation: charAppear 0.1s forwards; }
+  @keyframes charAppear { to { opacity: 1; } }
+  #battle { flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; gap: 30px; }
+  .battle-arena { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 30px; }
+  .enemy-section { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 30px; border: 1px solid #333; border-radius: 12px; background: rgba(255,255,255,0.02); }
+  .enemy-name { font-size: 24px; color: #ff4444; letter-spacing: 2px; }
+  .enemy-loader { position: relative; width: 100px; height: 100px; }
+  .enemy-loader .spinner { width: 100px; height: 100px; }
+  .enemy-loader .eyes { gap: 14px; }
+  .enemy-loader .eye { width: 14px; height: 14px; }
+  .enemy-loader .eye::after { width: 6px; height: 6px; }
+  .enemy-loader .cross-eyes { gap: 14px; }
+  .enemy-loader .cross-eye { width: 16px; height: 16px; }
+  .enemy-loader .cross-eye::before, .enemy-loader .cross-eye::after { width: 16px; height: 2.5px; }
+  .hp-bar-container { width: 100%; max-width: 400px; }
+  .hp-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; color: #aaa; }
+  .hp-bar { width: 100%; height: 14px; background: #222; border-radius: 7px; overflow: hidden; border: 1px solid #333; }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #ff4444, #ff6666); transition: width 0.5s ease; }
+  .player-section { padding: 30px; border: 1px solid #333; border-radius: 12px; background: rgba(255,255,255,0.02); transition: opacity 0.6s, max-height 0.6s, padding 0.6s, margin 0.6s; overflow: hidden; }
+  .player-bars { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+  .vibe-fill { height: 100%; background: linear-gradient(90deg, #4488ff, #66aaff); transition: width 0.5s ease; }
+  .actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .action-btn { position: relative; padding: 16px; background: #1a1a1a; border: 1px solid #444; color: #fff; font-family: 'Courier New', monospace; font-size: 15px; cursor: pointer; border-radius: 8px; transition: all 0.2s; text-align: left; }
+  .action-btn:hover:not(:disabled) { background: #252525; border-color: #888; transform: translateY(-2px); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .action-btn .code { color: #66ff66; }
+  .action-btn.hint-glow { animation: hintGlow 1s infinite; border-color: #ffaa00; box-shadow: 0 0 20px rgba(255,170,0,0.5); }
+  @keyframes hintGlow { 0%, 100% { box-shadow: 0 0 10px rgba(255,170,0,0.3); border-color: #ffaa00; } 50% { box-shadow: 0 0 25px rgba(255,170,0,0.8); border-color: #ffcc44; } }
+  .tooltip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #000; border: 1px solid #666; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #ccc; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100; max-width: 300px; white-space: normal; }
+  .action-btn:hover .tooltip { opacity: 1; }
+  .magic-menu { display: none; flex-direction: column; gap: 10px; padding: 20px; background: #111; border: 1px solid #555; border-radius: 10px; margin-top: 16px; }
+  .magic-menu.open { display: flex; }
+  .magic-title { color: #ffaa00; font-size: 16px; margin-bottom: 4px; }
+  .magic-btn { position: relative; padding: 12px 16px; background: #1a1a1a; border: 1px solid #444; color: #fff; font-family: 'Courier New', monospace; font-size: 14px; cursor: pointer; border-radius: 6px; transition: all 0.2s; text-align: left; }
+  .magic-btn:hover:not(:disabled) { background: #252525; border-color: #ffaa00; }
+  .magic-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .magic-btn .cost { color: #66aaff; float: right; }
+  .close-magic { margin-top: 8px; padding: 8px; background: #331111; border: 1px solid #552222; color: #ff6666; cursor: pointer; border-radius: 6px; font-family: 'Courier New', monospace; }
+  .close-magic:hover { background: #441111; }
+  .battle-log { max-height: 150px; overflow-y: auto; padding: 16px; background: #0d0d0d; border: 1px solid #222; border-radius: 8px; font-size: 13px; line-height: 1.8; }
+  .log-entry { color: #888; }
+  .log-entry.player { color: #66ff66; }
+  .log-entry.enemy { color: #ff6666; }
+  .log-entry.system { color: #ffaa00; }
+  .end-dialogue-overlay { display: none; position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 20px; z-index: 200; background: rgba(10, 10, 10, 0.95); border: 1px solid #444; padding: 30px 40px; border-radius: 12px; max-width: 600px; width: 90%; text-align: center; }
+  .end-dialogue-overlay.visible { display: flex; }
+  .end-dialogue-text { font-size: 22px; line-height: 1.6; min-height: 40px; }
+  .end-dialogue-text .char { opacity: 0; animation: charAppear 0.1s forwards; }
+  .retry-btn, .continue-btn { padding: 14px 32px; background: #1a1a1a; border: 1px solid #666; color: #fff; font-family: 'Courier New', monospace; font-size: 16px; cursor: pointer; border-radius: 8px; transition: all 0.2s; display: none; }
+  .retry-btn:hover, .continue-btn:hover { background: #252525; border-color: #fff; }
+  .player-section.hidden-section, .battle-log.hidden-section { opacity: 0 !important; max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; margin: 0 !important; border-width: 0 !important; pointer-events: none !important; overflow: hidden !important; }
+  .enemy-section.defeated { border-color: #222; background: rgba(255,255,255,0.01); }
+  .enemy-section.defeated .enemy-name { color: #666; text-decoration: line-through; }
+  #empty-site { flex-direction: column; align-items: stretch; padding: 0; position: relative; }
+  .code-background { position: relative; width: 100%; padding: 60px 40px; font-family: 'Courier New', monospace; font-size: 14px; line-height: 1.7; color: #3a3a3a; white-space: pre-wrap; word-break: break-word; min-height: 100vh; }
+  .code-line { display: block; }
+  .code-comment { color: #ffffff; cursor: pointer; display: inline; padding: 2px 6px; border-radius: 4px; transition: all 0.2s; background: rgba(255,255,255,0.04); border: 1px solid transparent; }
+  .code-comment:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); text-shadow: 0 0 8px rgba(255,255,255,0.5); }
+  .code-comment.disabled { color: #555; cursor: not-allowed; text-decoration: line-through; background: rgba(255,255,255,0.02); border-color: transparent; text-shadow: none; }
+  .code-comment.disabled:hover { background: rgba(255,255,255,0.02); border-color: transparent; text-shadow: none; }
+  .code-comment.atk-up { color: #ffaa00; background: rgba(255,170,0,0.08); border-color: rgba(255,170,0,0.3); text-shadow: 0 0 8px rgba(255,170,0,0.4); animation: atkUpPulse 2s infinite; }
+  .code-comment.atk-up:hover { background: rgba(255,170,0,0.2); border-color: rgba(255,170,0,0.6); text-shadow: 0 0 12px rgba(255,170,0,0.8); }
+  @keyframes atkUpPulse { 0%, 100% { box-shadow: 0 0 0 rgba(255,170,0,0); } 50% { box-shadow: 0 0 15px rgba(255,170,0,0.3); } }
+  .info-modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 520px; max-width: 92vw; background: #111; border: 1px solid #444; border-radius: 10px; z-index: 500; box-shadow: 0 20px 60px rgba(0,0,0,0.8); overflow: hidden; }
+  .info-modal.visible { display: block; }
+  .info-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; background: #1a1a1a; border-bottom: 1px solid #333; position: relative; }
+  .info-modal-title { color: #fff; font-size: 15px; letter-spacing: 1px; }
+  .info-modal-close { width: 28px; height: 28px; background: transparent; border: 1px solid #444; color: #fff; cursor: pointer; border-radius: 4px; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; position: relative; }
+  .info-modal-close:hover { background: #2a1515; border-color: #ff4444; color: #ff4444; }
+  .info-modal-close.has-eyes { background: #2a1515; border-color: #ff4444; color: #fff; cursor: default; overflow: visible; }
+  .close-eyes { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: none; }
+  .close-eye { width: 8px; height: 8px; background: #fff; border-radius: 50%; position: relative; }
+  .close-eye::after { content: ''; position: absolute; width: 4px; height: 4px; background: #ff0000; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); animation: angryPupil 1.5s infinite ease-in-out; }
+  @keyframes angryPupil { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -80%); } }
+  .info-modal-body { padding: 24px; color: #ddd; font-size: 15px; line-height: 1.7; min-height: 120px; }
+  .info-modal-dialogue { min-height: 60px; font-size: 16px; color: #fff; line-height: 1.6; }
+  .info-modal-dialogue .char { opacity: 0; animation: charAppear 0.1s forwards; }
+  .info-modal-link { display: inline-block; margin-top: 14px; padding: 8px 14px; color: #66aaff; text-decoration: underline; cursor: pointer; transition: all 0.2s; background: rgba(102,170,255,0.08); border: 1px solid rgba(102,170,255,0.3); border-radius: 6px; font-size: 14px; }
+  .info-modal-link:hover { color: #88ccff; background: rgba(102,170,255,0.15); border-color: rgba(102,170,255,0.6); text-shadow: 0 0 8px rgba(102,170,255,0.5); }
+  .cross-battle-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 600; align-items: center; justify-content: center; padding: 20px; }
+  .cross-battle-overlay.visible { display: flex; }
+  .cross-battle-container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 20px; }
+  .cross-enemy-section { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px; border: 1px solid #444; border-radius: 12px; background: #111; }
+  .cross-enemy-name { font-size: 20px; color: #ff6666; letter-spacing: 2px; }
+  .cross-icon { position: relative; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; }
+  .cross-icon::before, .cross-icon::after { content: ''; position: absolute; width: 70px; height: 6px; background: #fff; border-radius: 3px; box-shadow: 0 0 20px rgba(255,255,255,0.4); }
+  .cross-icon::before { transform: rotate(45deg); }
+  .cross-icon::after { transform: rotate(-45deg); }
+  .cross-icon.angry::before, .cross-icon.angry::after { background: #ff4444; box-shadow: 0 0 25px rgba(255,68,68,0.6); }
+  .cross-icon.reflecting::before, .cross-icon.reflecting::after { background: #66aaff; box-shadow: 0 0 25px rgba(102,170,255,0.7); animation: reflectGlow 0.8s infinite alternate; }
+  @keyframes reflectGlow { from { box-shadow: 0 0 15px rgba(102,170,255,0.5); } to { box-shadow: 0 0 35px rgba(102,170,255,0.9); } }
+  .cross-player-section { padding: 20px; border: 1px solid #333; border-radius: 12px; background: #111; }
+  .cross-battle-log { max-height: 140px; overflow-y: auto; padding: 14px; background: #0a0a0a; border: 1px solid #222; border-radius: 8px; font-size: 13px; line-height: 1.7; }
+  .cross-end-overlay { display: none; position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 20px; z-index: 700; background: rgba(10, 10, 10, 0.95); border: 1px solid #444; padding: 30px 40px; border-radius: 12px; max-width: 600px; width: 90%; text-align: center; }
+  .cross-end-overlay.visible { display: flex; }
+  .cross-end-text { font-size: 22px; line-height: 1.6; min-height: 40px; }
+  .cross-end-text .char { opacity: 0; animation: charAppear 0.1s forwards; }
+  .hidden-section { opacity: 0 !important; max-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; margin: 0 !important; border-width: 0 !important; pointer-events: none !important; overflow: hidden !important; }
+  .shake { animation: shake 0.4s; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .damage-flash { animation: damageFlash 0.4s; }
+  @keyframes damageFlash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(2) hue-rotate(-30deg); } }
+  .atk-up-notification { position: fixed; top: 30%; left: 50%; transform: translateX(-50%); background: rgba(20, 15, 0, 0.95); border: 1px solid #ffaa00; padding: 20px 30px; border-radius: 10px; z-index: 1000; color: #ffaa00; font-size: 18px; text-align: center; box-shadow: 0 0 40px rgba(255,170,0,0.4); animation: notifFade 2.5s forwards; pointer-events: none; }
+  @keyframes notifFade { 0% { opacity: 0; transform: translate(-50%, 20px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+  .python-chain { position: fixed; inset: 0; z-index: 450; pointer-events: none; overflow: hidden; display: none; }
+  .python-chain.visible { display: block; }
+  .python-chain-word { position: absolute; font-family: 'Courier New', monospace; font-size: 32px; font-weight: bold; white-space: nowrap; animation: chainSway 3s infinite ease-in-out; }
+  @keyframes chainSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  .unity-logo { position: relative; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; }
+  .unity-cube { width: 70px; height: 70px; position: relative; }
+  .unity-cube-face { position: absolute; width: 0; height: 0; border-style: solid; }
+  .unity-cube-face.top { border-width: 0 35px 30px 35px; border-color: transparent transparent #ffffff transparent; top: 0; left: 0; }
+  .unity-cube-face.left { border-width: 30px 0 30px 35px; border-color: transparent transparent transparent #cccccc; top: 20px; left: 0; }
+  .unity-cube-face.right { border-width: 30px 35px 30px 0; border-color: transparent #999999 transparent transparent; top: 20px; right: 0; }
+  .unity-logo.blinking .unity-cube-face.top { animation: unityBlinkTop 0.5s infinite; }
+  .unity-logo.blinking .unity-cube-face.left { animation: unityBlinkLeft 0.5s infinite; }
+  .unity-logo.blinking .unity-cube-face.right { animation: unityBlinkRight 0.5s infinite; }
+  @keyframes unityBlinkTop { 0%, 100% { border-bottom-color: #ffffff; } 50% { border-bottom-color: #ff2222; } }
+  @keyframes unityBlinkLeft { 0%, 100% { border-left-color: #cccccc; } 50% { border-left-color: #cc0000; } }
+  @keyframes unityBlinkRight { 0%, 100% { border-right-color: #999999; } 50% { border-right-color: #880000; } }
+  .unity-logo.defeated .unity-cube-face.top { border-bottom-color: #555; }
+  .unity-logo.defeated .unity-cube-face.left { border-left-color: #444; }
+  .unity-logo.defeated .unity-cube-face.right { border-right-color: #333; }
+  .python-boss-icon { position: relative; width: 100px; height: 100px; }
+  .python-boss-icon::before { content: 'Py'; position: absolute; color: #3776ab; left: 10px; top: 15px; font-size: 50px; font-weight: bold; }
+  .python-boss-icon::after { content: 'thon'; position: absolute; color: #ffd43b; right: 5px; bottom: 15px; font-size: 40px; font-weight: bold; }
+  .qwen-dark-scene { display: none; position: fixed; inset: 0; background: #000; z-index: 800; align-items: center; justify-content: center; flex-direction: column; gap: 30px; padding: 40px; }
+  .qwen-dark-scene.visible { display: flex; animation: fadeInDark 1s ease; }
+  @keyframes fadeInDark { from { opacity: 0; } to { opacity: 1; } }
+  .qwen-dark-text { font-size: 24px; color: #fff; text-align: center; min-height: 40px; line-height: 1.6; max-width: 700px; }
+  .qwen-dark-text .char { opacity: 0; animation: charAppear 0.1s forwards; }
+  .qwen-logo-container { opacity: 0; transition: opacity 2s ease; display: flex; align-items: center; justify-content: center; }
+  .qwen-logo-container.visible { opacity: 1; }
+  .qwen-logo-container.fading { transition: opacity 3s ease; opacity: 0; }
+  .qwen-logo-svg { width: 180px; height: 180px; filter: drop-shadow(0 0 30px rgba(120, 80, 255, 0.5)); }
+  .final-window { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; max-width: 92vw; background: #111; border: 1px solid #444; border-radius: 12px; z-index: 900; box-shadow: 0 20px 80px rgba(120, 80, 255, 0.3); padding: 40px; text-align: center; animation: finalFadeIn 1s ease; }
+  .final-window.visible { display: block; }
+  @keyframes finalFadeIn { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+  .final-window-title { font-size: 22px; color: #b090ff; margin-bottom: 20px; letter-spacing: 2px; }
+  .final-window-text { color: #ddd; font-size: 15px; line-height: 1.8; margin-bottom: 20px; }
+  .final-window-link { display: inline-block; margin-top: 10px; padding: 10px 20px; color: #b090ff; text-decoration: none; background: rgba(120, 80, 255, 0.1); border: 1px solid rgba(120, 80, 255, 0.4); border-radius: 8px; transition: all 0.2s; font-size: 16px; }
+  .final-window-link:hover { background: rgba(120, 80, 255, 0.2); border-color: rgba(120, 80, 255, 0.8); box-shadow: 0 0 20px rgba(120, 80, 255, 0.4); }
+  .final-window-signature { margin-top: 24px; color: #666; font-size: 13px; font-style: italic; }
+  @media (max-width: 600px) { .actions { grid-template-columns: 1fr; } .code-background { padding: 40px 20px; font-size: 12px; } .qwen-dark-text { font-size: 18px; } .qwen-logo-svg { width: 130px; height: 130px; } }
+</style>
+</head>
+<body>
+
+<div id="intro" class="screen active">
+  <div class="loader-container" id="loader">
+    <div class="spinner"></div>
+    <div class="eyes" id="eyes">
+      <div class="eye"></div>
+      <div class="eye"></div>
+    </div>
+  </div>
+  <div class="dialogue-box" id="dialogue"></div>
+</div>
+
+<div id="battle" class="screen">
+  <div class="battle-arena">
+    <div class="enemy-section" id="enemySection">
+      <div class="enemy-name">ЗАГРУЗКА</div>
+      <div class="enemy-loader">
+        <div class="spinner" id="enemySpinner"></div>
+        <div class="eyes visible" id="enemyNormalEyes">
+          <div class="eye"></div>
+          <div class="eye"></div>
+        </div>
+        <div class="cross-eyes" id="enemyCrossEyes">
+          <div class="cross-eye"></div>
+          <div class="cross-eye"></div>
+        </div>
+      </div>
+      <div class="hp-bar-container">
+        <div class="hp-label"><span>HP</span><span id="enemyHpText">50 / 50</span></div>
+        <div class="hp-bar"><div class="hp-fill" id="enemyHpFill" style="width: 100%"></div></div>
+      </div>
+    </div>
+    <div class="player-section" id="playerSection">
+      <div class="player-bars">
+        <div class="hp-bar-container">
+          <div class="hp-label"><span>❤ Здоровье</span><span id="playerHpText">100 / 100</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="playerHpFill" style="width: 100%"></div></div>
+        </div>
+        <div class="hp-bar-container">
+          <div class="hp-label"><span>✨ Вайбкодинг</span><span id="playerVibeText">30 / 100</span></div>
+          <div class="hp-bar"><div class="vibe-fill" id="playerVibeFill" style="width: 30%"></div></div>
+        </div>
+      </div>
+      <div class="actions" id="actions">
+        <button class="action-btn" data-action="attack" id="attackBtn">
+          <span class="code" id="attackLabel">Print("Attack")</span>
+          <div class="tooltip" id="attackTooltip">Наносит 10 урона. Восстанавливает 10 Вайбкодинга.</div>
+        </button>
+        <button class="action-btn" data-action="protection" id="protectionBtn">
+          <span class="code">Print("Protection")</span>
+          <div class="tooltip" id="protectionTooltip">Снижает получаемый урон на 30% в этом ходу. Восстанавливает 10 Вайбкодинга.</div>
+        </button>
+        <button class="action-btn" data-action="magic">
+          <span class="code">def(Magic)</span>
+          <div class="tooltip">Открыть меню заклинаний.</div>
+        </button>
+        <button class="action-btn" data-action="mercy" id="mercyBtn">
+          <span class="code" id="mercyLabel">Print("Молить о пощаде")</span>
+          <div class="tooltip" id="mercyTooltip">Что-бы эта кнопка начала работать, переведите 100$ на следующую карту [ДАННЫЕ УДАЛЕНЫ]</div>
+        </button>
+      </div>
+      <div class="magic-menu" id="magicMenu">
+        <div class="magic-title">// МЕНЮ ЗАКЛИНАНИЙ</div>
+        <button class="magic-btn" data-spell="codeball">
+          <span class="code" id="codeballLabel">Print('Code ball')</span>
+          <span class="cost">-30 Вайб</span>
+          <div class="tooltip" id="codeballTooltip">Наносит 25 урона врагу.</div>
+        </button>
+        <button class="magic-btn" data-spell="optimization">
+          <span class="code">Print('Optimization')</span>
+          <span class="cost">-25 Вайб</span>
+          <div class="tooltip">Восстанавливает 15 здоровья.</div>
+        </button>
+        <button class="magic-btn" data-spell="rewrite">
+          <span class="code">Print('Rewrite')</span>
+          <span class="cost">-35 Вайб</span>
+          <div class="tooltip">Удваивает урон следующей атаки.</div>
+        </button>
+        <button class="magic-btn" data-spell="codebreak" id="codebreakBtn" style="display:none">
+          <span class="code">Print('Code break')</span>
+          <span class="cost">-60 Вайб</span>
+          <div class="tooltip">Пропуск хода противника.</div>
+        </button>
+        <button class="magic-btn" data-spell="systemexit" id="systemexitBtn" style="display:none">
+          <span class="code">Print('SystemExit')</span>
+          <span class="cost">-200 Вайб</span>
+          <div class="tooltip">Наносит 250000000 урона.</div>
+        </button>
+        <button class="close-magic" id="closeMagic">[ Закрыть ]</button>
+      </div>
+    </div>
+    <div class="battle-log" id="battleLog"></div>
+  </div>
+  <div class="end-dialogue-overlay" id="endOverlay">
+    <div class="end-dialogue-text" id="endDialogueText"></div>
+    <button class="continue-btn" id="continueBtn">Продолжить →</button>
+    <button class="retry-btn" id="retryBtn">Повторить бой</button>
+  </div>
+</div>
+
+<div id="empty-site" class="screen">
+  <div class="code-background" id="codeBackground"></div>
+</div>
+
+<div class="info-modal" id="infoModal">
+  <div class="info-modal-header">
+    <div class="info-modal-title" id="infoModalTitle">Информация</div>
+    <button class="info-modal-close" id="infoModalClose">×</button>
+  </div>
+  <div class="info-modal-body">
+    <div id="infoModalContent"></div>
+    <div class="info-modal-dialogue" id="infoModalDialogue" style="display:none"></div>
+  </div>
+</div>
+
+<div class="python-chain" id="pythonChain"></div>
+
+<div class="cross-battle-overlay" id="crossBattleOverlay">
+  <div class="cross-battle-container">
+    <div class="cross-enemy-section" id="crossEnemySection">
+      <div class="cross-enemy-name" id="crossEnemyName">КРЕСТИК</div>
+      <div id="crossEnemyVisual"><div class="cross-icon" id="crossIcon"></div></div>
+      <div class="hp-bar-container">
+        <div class="hp-label"><span>HP</span><span id="crossEnemyHpText">75 / 75</span></div>
+        <div class="hp-bar"><div class="hp-fill" id="crossEnemyHpFill" style="width: 100%"></div></div>
+      </div>
+    </div>
+    <div class="cross-player-section" id="crossPlayerSection">
+      <div class="player-bars">
+        <div class="hp-bar-container">
+          <div class="hp-label"><span>❤ Здоровье</span><span id="crossPlayerHpText">100 / 100</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="crossPlayerHpFill" style="width: 100%"></div></div>
+        </div>
+        <div class="hp-bar-container">
+          <div class="hp-label"><span>✨ Вайбкодинг</span><span id="crossPlayerVibeText">30 / 100</span></div>
+          <div class="hp-bar"><div class="vibe-fill" id="crossPlayerVibeFill" style="width: 30%"></div></div>
+        </div>
+      </div>
+      <div class="actions" id="crossActions">
+        <button class="action-btn" data-cross-action="attack" id="crossAttackBtn">
+          <span class="code" id="crossAttackLabel">Print("Attack")</span>
+          <div class="tooltip" id="crossAttackTooltip">Наносит 10 урона. Восстанавливает 10 Вайбкодинга.</div>
+        </button>
+        <button class="action-btn" data-cross-action="protection" id="crossProtectionBtn">
+          <span class="code">Print("Protection")</span>
+          <div class="tooltip" id="crossProtectionTooltip">Снижает получаемый урон на 30%. Восстанавливает 10 Вайбкодинга.</div>
+        </button>
+        <button class="action-btn" data-cross-action="magic">
+          <span class="code">def(Magic)</span>
+          <div class="tooltip">Открыть меню заклинаний.</div>
+        </button>
+        <button class="action-btn" data-cross-action="mercy" id="crossMercyBtn">
+          <span class="code" id="crossMercyLabel">Print("Молить о пощаде")</span>
+          <div class="tooltip" id="crossMercyTooltip">Что-бы эта кнопка начала работать, переведите 100$ на следующую карту [ДАННЫЕ УДАЛЕНЫ]</div>
+        </button>
+      </div>
+      <div class="magic-menu" id="crossMagicMenu">
+        <div class="magic-title">// МЕНЮ ЗАКЛИНАНИЙ</div>
+        <button class="magic-btn" data-cross-spell="codeball">
+          <span class="code" id="crossCodeballLabel">Print('Code ball')</span>
+          <span class="cost">-30 Вайб</span>
+          <div class="tooltip" id="crossCodeballTooltip">Наносит 25 урона врагу.</div>
+        </button>
+        <button class="magic-btn" data-cross-spell="optimization">
+          <span class="code">Print('Optimization')</span>
+          <span class="cost">-25 Вайб</span>
+          <div class="tooltip">Восстанавливает 15 здоровья.</div>
+        </button>
+        <button class="magic-btn" data-cross-spell="rewrite">
+          <span class="code">Print('Rewrite')</span>
+          <span class="cost">-35 Вайб</span>
+          <div class="tooltip">Удваивает урон следующей атаки.</div>
+        </button>
+        <button class="magic-btn" data-cross-spell="codebreak" id="crossCodebreakBtn" style="display:none">
+          <span class="code">Print('Code break')</span>
+          <span class="cost">-60 Вайб</span>
+          <div class="tooltip">Пропуск хода противника.</div>
+        </button>
+        <button class="magic-btn" data-cross-spell="systemexit" id="crossSystemexitBtn" style="display:none">
+          <span class="code">Print('SystemExit')</span>
+          <span class="cost">-200 Вайб</span>
+          <div class="tooltip">Наносит 250000000 урона.</div>
+        </button>
+        <button class="close-magic" id="crossCloseMagic">[ Закрыть ]</button>
+      </div>
+    </div>
+    <div class="cross-battle-log" id="crossBattleLog"></div>
+  </div>
+</div>
+
+<div class="cross-end-overlay" id="crossEndOverlay">
+  <div class="cross-end-text" id="crossEndText"></div>
+</div>
+
+<div class="qwen-dark-scene" id="qwenDarkScene">
+  <div class="qwen-logo-container" id="qwenLogoContainer">
+    <svg class="qwen-logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="qwenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#7c5cff"/>
+          <stop offset="50%" stop-color="#a855f7"/>
+          <stop offset="100%" stop-color="#ec4899"/>
+        </linearGradient>
+        <radialGradient id="qwenGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#b090ff" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="90" fill="url(#qwenGlow)"/>
+      <circle cx="100" cy="100" r="70" fill="none" stroke="url(#qwenGrad)" stroke-width="4"/>
+      <circle cx="100" cy="100" r="50" fill="none" stroke="url(#qwenGrad)" stroke-width="2" opacity="0.6"/>
+      <circle cx="100" cy="100" r="30" fill="none" stroke="url(#qwenGrad)" stroke-width="2" opacity="0.4"/>
+      <path d="M 140 140 L 175 175" stroke="url(#qwenGrad)" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="100" cy="60" r="5" fill="#b090ff"/>
+      <circle cx="60" cy="100" r="5" fill="#b090ff"/>
+      <circle cx="140" cy="100" r="5" fill="#b090ff"/>
+      <circle cx="100" cy="140" r="5" fill="#b090ff"/>
+      <circle cx="100" cy="100" r="7" fill="#fff"/>
+      <line x1="100" y1="60" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+      <line x1="60" y1="100" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+      <line x1="140" y1="100" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+      <line x1="100" y1="140" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+    </svg>
+  </div>
+  <div class="qwen-dark-text" id="qwenDarkText"></div>
+</div>
+
+<div class="final-window" id="finalWindow">
+  <div class="final-window-title">// КОНЕЦ ПУТИ</div>
+  <div class="final-window-text" id="finalWindowText"></div>
+  <a class="final-window-link" href="https://t.me/FaustKnowsEverything" target="_blank" rel="noopener">✈ @FaustKnowsEverything</a>
+  <div class="final-window-signature">— Ефрем Истомин</div>
+</div>
+
+<script>
+let audioCtx;
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+
+function playBeep() {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type = 'square';
+  osc.frequency.value = 440 + Math.random() * 80;
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.06);
+}
+
+function playHighBeep() {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type = 'sine';
+  osc.frequency.value = 900 + Math.random() * 300;
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+}
+
+function playPowerUp() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = 'triangle'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, now + i * 0.08);
+    gain.gain.linearRampToValueAtTime(0.12, now + i * 0.08 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.2);
+    osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.2);
+  });
+}
+
+document.addEventListener('click', () => initAudio(), { once: true });
+
+const state = {
+  phase: 'loading', playerHp: 100, playerMaxHp: 100, playerVibe: 30, playerMaxVibe: 100,
+  enemyHp: 50, enemyMaxHp: 50, playerProtection: false, playerFullReflect: false,
+  playerReflect: false, nextAttackDoubled: false, playerTurn: true, battleOver: false,
+  crossDefeated: false, pythonDefeated: false, unityDefeated: false, qwenDefeated: false,
+  attackBonus: 0, codeballBonus: 0, atkUpUsed: false, vibeGainBonus: 0,
+  codebreakUnlocked: false, systemExitUnlocked: false, protectionDisabled: false
+};
+
+const BASE_ATTACK = 10, BASE_CODEBALL = 25, BASE_PROTECTION_VIBE = 10, BASE_ATTACK_VIBE = 10;
+
+function getAttackDamage() { return BASE_ATTACK + state.attackBonus; }
+function getCodeballDamage() { return BASE_CODEBALL + state.codeballBonus; }
+function getVibeGain(base) { return base + state.vibeGainBonus; }
+
+const loader = document.getElementById('loader');
+const eyes = document.getElementById('eyes');
+const dialogue = document.getElementById('dialogue');
+
+function typeText(text, container, callback, beepFn = playBeep) {
+  container.innerHTML = '';
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= text.length) { clearInterval(interval); if (callback) setTimeout(callback, 600); return; }
+    const span = document.createElement('span');
+    span.className = 'char';
+    span.textContent = text[i] === ' ' ? '\u00A0' : text[i];
+    container.appendChild(span);
+    beepFn();
+    i++;
+  }, 70);
+}
+
+setTimeout(() => { eyes.classList.add('visible'); }, 10000);
+setTimeout(() => {
+  state.phase = 'dialogue1';
+  typeText('Думаешь это закончится?', dialogue, () => {
+    setTimeout(() => {
+      state.phase = 'dialogue2';
+      typeText('Неа, дальше я тебя не пущу.', dialogue, () => { state.phase = 'waiting_click'; });
+    }, 1200);
+  });
+}, 14000);
+
+loader.addEventListener('click', () => {
+  initAudio();
+  if (state.phase === 'waiting_click') {
+    state.phase = 'dialogue3';
+    typeText('Хей! Это не вежливо! А если я тебя тыкну!', dialogue, () => { setTimeout(() => { startBattle(); }, 1000); });
+  }
+});
+
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+function updateUI() {
+  document.getElementById('playerHpText').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+  document.getElementById('playerHpFill').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+  document.getElementById('playerVibeText').textContent = `${state.playerVibe} / ${state.playerMaxVibe}`;
+  document.getElementById('playerVibeFill').style.width = `${(state.playerVibe / state.playerMaxVibe) * 100}%`;
+  document.getElementById('enemyHpText').textContent = `${state.enemyHp} / ${state.enemyMaxHp}`;
+  document.getElementById('enemyHpFill').style.width = `${(state.enemyHp / state.enemyMaxHp) * 100}%`;
+}
+
+function addLog(text, type = '') {
+  const log = document.getElementById('battleLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry ' + type;
+  entry.textContent = '> ' + text;
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+}
+
+function setActionsEnabled(enabled) {
+  document.querySelectorAll('#actions .action-btn').forEach(btn => { btn.disabled = !enabled; });
+  document.querySelectorAll('#magicMenu .magic-btn').forEach(btn => {
+    if (enabled) { const spell = btn.dataset.spell; const cost = getSpellCost(spell); btn.disabled = state.playerVibe < cost; }
+    else { btn.disabled = true; }
+  });
+}
+
+function getSpellCost(spell) {
+  if (spell === 'codeball') return 30;
+  if (spell === 'optimization') return 25;
+  if (spell === 'rewrite') return 35;
+  if (spell === 'codebreak') return 60;
+  if (spell === 'systemexit') return 200;
+  return 0;
+}
+
+function flashElement(id) { const el = document.getElementById(id); el.classList.remove('damage-flash'); void el.offsetWidth; el.classList.add('damage-flash'); }
+function shakeElement(id) { const el = document.getElementById(id); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+function updateTooltips() {
+  const atkDmg = getAttackDamage();
+  const cbDmg = getCodeballDamage();
+  const protVibe = getVibeGain(BASE_PROTECTION_VIBE);
+  const atkVibe = getVibeGain(BASE_ATTACK_VIBE);
+  document.getElementById('attackTooltip').textContent = `Наносит ${atkDmg} урона. Восстанавливает ${atkVibe} Вайбкодинга.`;
+  document.getElementById('codeballTooltip').textContent = `Наносит ${cbDmg} урона врагу.`;
+  if (state.protectionDisabled) {
+    document.getElementById('protectionTooltip').textContent = `ОТКЛЮЧЕНО Лже-Unity. Восстанавливает ${protVibe} Вайбкодинга.`;
+    document.getElementById('crossProtectionTooltip').textContent = `ОТКЛЮЧЕНО Лже-Unity. Восстанавливает ${protVibe} Вайбкодинга.`;
+  } else if (state.crossDefeated) {
+    document.getElementById('protectionTooltip').textContent = `Полностью отражает следующую атаку. Восстанавливает ${protVibe} Вайбкодинга.`;
+    document.getElementById('crossProtectionTooltip').textContent = `Полностью отражает следующую атаку. Восстанавливает ${protVibe} Вайбкодинга.`;
+  } else {
+    document.getElementById('protectionTooltip').textContent = `Снижает получаемый урон на 30% в этом ходу. Восстанавливает ${protVibe} Вайбкодинга.`;
+    document.getElementById('crossProtectionTooltip').textContent = `Снижает получаемый урон на 30%. Восстанавливает ${protVibe} Вайбкодинга.`;
+  }
+  document.getElementById('crossAttackTooltip').textContent = `Наносит ${atkDmg} урона. Восстанавливает ${atkVibe} Вайбкодинга.`;
+  document.getElementById('crossCodeballTooltip').textContent = `Наносит ${cbDmg} урона врагу.`;
+  if (state.attackBonus > 0) {
+    document.getElementById('attackLabel').textContent = `Print("Attack") [+${state.attackBonus}]`;
+    document.getElementById('crossAttackLabel').textContent = `Print("Attack") [+${state.attackBonus}]`;
+  }
+  if (state.codeballBonus > 0) {
+    document.getElementById('codeballLabel').textContent = `Print('Code ball') [+${state.codeballBonus}]`;
+    document.getElementById('crossCodeballLabel').textContent = `Print('Code ball') [+${state.codeballBonus}]`;
+  }
+  if (state.codebreakUnlocked) { document.getElementById('codebreakBtn').style.display = 'block'; document.getElementById('crossCodebreakBtn').style.display = 'block'; }
+  if (state.systemExitUnlocked) { document.getElementById('systemexitBtn').style.display = 'block'; document.getElementById('crossSystemexitBtn').style.display = 'block'; }
+}
+
+function startBattle() {
+  state.playerHp = state.playerMaxHp; state.playerVibe = 30; state.enemyHp = 50;
+  state.playerProtection = false; state.playerFullReflect = false; state.playerReflect = false;
+  state.nextAttackDoubled = false; state.playerTurn = true; state.battleOver = false;
+  document.getElementById('battleLog').innerHTML = '';
+  document.getElementById('magicMenu').classList.remove('open');
+  document.getElementById('enemyNormalEyes').classList.add('visible');
+  document.getElementById('enemyCrossEyes').classList.remove('visible');
+  document.getElementById('enemySection').classList.remove('defeated');
+  document.getElementById('endOverlay').classList.remove('visible');
+  document.getElementById('continueBtn').style.display = 'none';
+  document.getElementById('retryBtn').style.display = 'none';
+  document.getElementById('endDialogueText').innerHTML = '';
+  document.getElementById('playerSection').classList.remove('hidden-section');
+  document.getElementById('battleLog').classList.remove('hidden-section');
+  document.getElementById('enemySpinner').style.animationPlayState = 'running';
+  updateUI(); updateTooltips(); showScreen('battle');
+  addLog('Бой начался! Загрузка смотрит на тебя ехидно...', 'system');
+  setActionsEnabled(true);
+}
+
+document.getElementById('actions').addEventListener('click', (e) => {
+  const btn = e.target.closest('.action-btn');
+  if (!btn || btn.disabled || !state.playerTurn || state.battleOver) return;
+  const action = btn.dataset.action;
+  if (action === 'magic') { document.getElementById('magicMenu').classList.toggle('open'); return; }
+  document.getElementById('magicMenu').classList.remove('open');
+  executePlayerAction(action);
+});
+
+document.getElementById('magicMenu').addEventListener('click', (e) => {
+  const btn = e.target.closest('.magic-btn');
+  if (!btn || btn.disabled || !state.playerTurn || state.battleOver) return;
+  executeSpell(btn.dataset.spell);
+});
+
+document.getElementById('closeMagic').addEventListener('click', () => { document.getElementById('magicMenu').classList.remove('open'); });
+
+function executePlayerAction(action) {
+  state.playerTurn = false; setActionsEnabled(false);
+  if (action === 'attack') {
+    let dmg = getAttackDamage();
+    if (state.nextAttackDoubled) { dmg *= 2; state.nextAttackDoubled = false; addLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    state.enemyHp = clamp(state.enemyHp - dmg, 0, state.enemyMaxHp);
+    state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_ATTACK_VIBE), 0, state.playerMaxVibe);
+    addLog(`Ты используешь Print("Attack"). Нанесено ${dmg} урона. +${getVibeGain(BASE_ATTACK_VIBE)} Вайбкодинга.`, 'player');
+    shakeElement('enemySection');
+  } else if (action === 'protection') {
+    if (state.protectionDisabled) {
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addLog(`Print("Protection") отключено! +${getVibeGain(BASE_PROTECTION_VIBE)} Вайбкодинга.`, 'player');
+    } else if (state.crossDefeated) {
+      state.playerFullReflect = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addLog('Ты используешь Print("Protection"). Улучшенная защита!', 'player');
+    } else {
+      state.playerProtection = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addLog('Ты используешь Print("Protection"). Защита активирована.', 'player');
+    }
+  } else if (action === 'mercy') { addLog('Ты молишь о пощаде... Загрузка смеётся.', 'system'); }
+  updateUI();
+  if (state.enemyHp <= 0) { endBattle('victory'); return; }
+  setTimeout(enemyTurn, 1200);
+}
+
+function executeSpell(spell) {
+  const cost = getSpellCost(spell);
+  if (state.playerVibe < cost) return;
+  state.playerTurn = false; setActionsEnabled(false); state.playerVibe -= cost;
+  document.getElementById('magicMenu').classList.remove('open');
+  if (spell === 'codeball') {
+    let dmg = getCodeballDamage();
+    if (state.nextAttackDoubled) { dmg *= 2; state.nextAttackDoubled = false; addLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    state.enemyHp = clamp(state.enemyHp - dmg, 0, state.enemyMaxHp);
+    addLog(`Ты кастуешь Print('Code ball'). Нанесено ${dmg} урона!`, 'player');
+    shakeElement('enemySection');
+  } else if (spell === 'optimization') {
+    state.playerHp = clamp(state.playerHp + 15, 0, state.playerMaxHp);
+    addLog('Ты кастуешь Print(\'Optimization\'). Восстановлено 15 HP.', 'player');
+  } else if (spell === 'rewrite') {
+    state.nextAttackDoubled = true;
+    addLog('Ты кастуешь Print(\'Rewrite\'). Следующая атака нанесёт двойной урон!', 'player');
+  } else if (spell === 'codebreak') {
+    addLog('Ты кастуешь Print(\'Code break\'). Противник пропускает ход!', 'player');
+    updateUI();
+    if (state.enemyHp <= 0) { endBattle('victory'); return; }
+    state.playerTurn = true; setActionsEnabled(true); return;
+  } else if (spell === 'systemexit') {
+    state.enemyHp = clamp(state.enemyHp - 250000000, 0, state.enemyMaxHp);
+    addLog('Ты кастуешь Print(\'SystemExit\'). Нанесено 250000000 урона!', 'player');
+    shakeElement('enemySection');
+  }
+  updateUI();
+  if (state.enemyHp <= 0) { endBattle('victory'); return; }
+  setTimeout(enemyTurn, 1200);
+}
+
+function enemyTurn() {
+  if (state.battleOver) return;
+  let damage = Math.floor(Math.random() * 11) + 5;
+  const attackNames = ['Timeout Error','404 Not Found','Infinite Loop','Memory Leak','Stack Overflow','Buffer Overflow'];
+  const attackName = attackNames[Math.floor(Math.random() * attackNames.length)];
+  addLog(`Загрузка использует ${attackName}!`, 'enemy');
+  if (state.playerReflect) {
+    state.playerReflect = false;
+    state.enemyHp = clamp(state.enemyHp - damage, 0, state.enemyMaxHp);
+    addLog(`Атака отражена! Загрузка получает ${damage} урона!`, 'system');
+    shakeElement('enemySection');
+  } else if (state.playerFullReflect) {
+    state.playerFullReflect = false;
+    state.enemyHp = clamp(state.enemyHp - damage, 0, state.enemyMaxHp);
+    addLog(`Улучшенная защита! Загрузка получает ${damage} урона!`, 'system');
+    shakeElement('enemySection');
+  } else {
+    if (state.playerProtection) { damage = Math.floor(damage * 0.7); state.playerProtection = false; addLog(`Защита сработала! Урон снижен.`, 'system'); }
+    state.playerHp = clamp(state.playerHp - damage, 0, state.playerMaxHp);
+    addLog(`Ты получаешь ${damage} урона.`, 'enemy');
+    flashElement('playerSection'); shakeElement('playerSection');
+  }
+  updateUI();
+  if (state.enemyHp <= 0) { endBattle('victory'); return; }
+  if (state.playerHp <= 0) { endBattle('defeat'); return; }
+  state.playerTurn = true; setActionsEnabled(true);
+}
+
+function endBattle(result) {
+  state.battleOver = true; setActionsEnabled(false);
+  const overlay = document.getElementById('endOverlay');
+  const endText = document.getElementById('endDialogueText');
+  const continueBtn = document.getElementById('continueBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  if (result === 'victory') {
+    document.getElementById('enemySpinner').style.animationPlayState = 'paused';
+    document.getElementById('enemyNormalEyes').classList.remove('visible');
+    document.getElementById('enemyCrossEyes').classList.add('visible');
+    document.getElementById('enemySection').classList.add('defeated');
+    document.getElementById('playerSection').classList.add('hidden-section');
+    document.getElementById('battleLog').classList.add('hidden-section');
+    setTimeout(() => {
+      overlay.classList.add('visible');
+      typeText('Ладно, ладно! Сдаюсь!', endText, () => {
+        setTimeout(() => {
+          endText.innerHTML = '';
+          typeText('Проходи...', endText, () => { setTimeout(() => { continueBtn.style.display = 'inline-block'; }, 500); });
+        }, 1500);
+      });
+    }, 800);
+  } else {
+    document.getElementById('playerSection').classList.add('hidden-section');
+    document.getElementById('battleLog').classList.add('hidden-section');
+    setTimeout(() => {
+      overlay.classList.add('visible');
+      typeText('Вот вот! Я тебе не по зубам!', endText, () => { setTimeout(() => { retryBtn.style.display = 'inline-block'; }, 500); });
+    }, 800);
+  }
+}
+
+document.getElementById('continueBtn').addEventListener('click', () => { state.playerHp = state.playerMaxHp; state.playerVibe = 30; showScreen('empty-site'); initCodeBackground(); });
+document.getElementById('retryBtn').addEventListener('click', () => { document.getElementById('retryBtn').style.display = 'none'; startBattle(); });
+
+const codeLines = [
+  'import portfolio from "./life";', 'import { soul } from "./inner";', '', 'const developer = {',
+  '  name: "Ефрем",', '  age: 18,', '  college: "КИТиС",', '  specialty: "Веб-разработка",',
+  '  status: "студент",', '};', '', '// #Основная информация', '', 'function buildPortfolio() {',
+  '  const site = new Site();', '  site.setTitle("Портфолио");', '  site.setBackground("#0a0a0a");', '  ',
+  '  // они следили за каждым комментарием', '  // поэтому я прячу важное здесь', '  ', '  return site.render();',
+  '}', '', 'class Section {', '  constructor(name) {', '    this.name = name;', '    this.visible = false;', '  }', '  ',
+  '  show() {', '    this.visible = true;', '    // но не всё так просто', '  }', '}', '', 'const projects = [];',
+  'const skills = ["HTML", "CSS", "JavaScript"];', '', '// #Учёба и навыки', '', 'async function loadProjects() {',
+  '  try {', '    const data = await fetch("/api/projects");', '    return data.json();', '  } catch (err) {',
+  '    // ОНИ удалили мои проекты', '    console.error("проекты утеряны");', '    return [];', '  }', '}', '',
+  'export default developer;', '', '// #Планы на будущее', '', '// #Вкус здоровья', '', '// #Контакты', '', '/*',
+  '  Когда-то здесь были ссылки.', '  Теперь — только обрывки.', '  Ищи комментарии. Они — ключ.', '*/', '',
+  'while (alive) {', '  code();', '  learn();', '  survive();', '}', '', '// конец файла', '// или начало?',
+];
+
+function initCodeBackground() {
+  const bg = document.getElementById('codeBackground');
+  bg.innerHTML = ''; bg.dataset.initialized = 'true';
+  codeLines.forEach(line => {
+    const lineEl = document.createElement('span');
+    lineEl.className = 'code-line';
+    if (line.startsWith('// #Основная информация')) { const c = document.createElement('span'); c.className = 'code-comment'; c.textContent = line; c.addEventListener('click', () => openInfoModal('main')); lineEl.appendChild(c); }
+    else if (line.startsWith('// #Учёба и навыки')) { const c = document.createElement('span'); c.className = 'code-comment'; c.textContent = line; c.addEventListener('click', () => openInfoModal('skills')); lineEl.appendChild(c); }
+    else if (line.startsWith('// #Планы на будущее')) { const c = document.createElement('span'); c.className = 'code-comment'; c.textContent = line; c.addEventListener('click', () => openInfoModal('plans')); lineEl.appendChild(c); }
+    else if (line.startsWith('// #Вкус здоровья')) { const c = document.createElement('span'); c.className = 'code-comment'; c.textContent = line; c.addEventListener('click', () => openInfoModal('taste')); lineEl.appendChild(c); }
+    else if (line.startsWith('// #Контакты')) { const c = document.createElement('span'); c.className = 'code-comment'; c.textContent = line; c.addEventListener('click', () => openInfoModal('contacts')); lineEl.appendChild(c); }
+    else { lineEl.textContent = line || '\u00A0'; }
+    bg.appendChild(lineEl); bg.appendChild(document.createTextNode('\n'));
+  });
+  if (state.atkUpUsed) { addAtkUpLine(bg, true); } else if (state.crossDefeated) { addAtkUpLine(bg, false); }
+}
+
+function addAtkUpLine(container, disabled) {
+  const lineEl = document.createElement('span'); lineEl.className = 'code-line';
+  const comment = document.createElement('span'); comment.className = 'code-comment atk-up'; comment.textContent = '// ATK_UP';
+  if (disabled) { comment.classList.add('disabled'); comment.classList.remove('atk-up'); }
+  else { comment.addEventListener('click', () => handleAtkUpClick(comment)); }
+  lineEl.appendChild(comment);
+  container.appendChild(document.createTextNode('\n')); container.appendChild(lineEl); container.appendChild(document.createTextNode('\n'));
+}
+
+function handleAtkUpClick(commentEl) {
+  if (state.atkUpUsed) return;
+  initAudio(); playPowerUp();
+  state.atkUpUsed = true; state.attackBonus += 5; state.codeballBonus += 15;
+  commentEl.classList.remove('atk-up'); commentEl.classList.add('disabled'); commentEl.style.animation = 'none';
+  const notif = document.createElement('div'); notif.className = 'atk-up-notification';
+  notif.innerHTML = `⚡ ATK_UP активирован!<br><span style="font-size:14px;color:#ccc;">Print("Attack") +5 урона<br>Print('Code ball') +15 урона</span>`;
+  document.body.appendChild(notif); setTimeout(() => notif.remove(), 2500);
+  updateTooltips();
+}
+
+const infoModal = document.getElementById('infoModal');
+const infoModalClose = document.getElementById('infoModalClose');
+const infoModalContent = document.getElementById('infoModalContent');
+const infoModalDialogue = document.getElementById('infoModalDialogue');
+const infoModalTitle = document.getElementById('infoModalTitle');
+
+let closeClickCount = 0;
+let currentBossBattle = null;
+
+function openInfoModal(type) {
+  infoModal.classList.add('visible');
+  infoModalContent.style.display = 'block'; infoModalDialogue.style.display = 'none'; infoModalDialogue.innerHTML = '';
+  infoModalClose.classList.remove('has-eyes');
+  const existingEyes = infoModalClose.querySelector('.close-eyes'); if (existingEyes) existingEyes.remove();
+  closeClickCount = 0;
+  infoModalClose.style.position = ''; infoModalClose.style.top = ''; infoModalClose.style.bottom = '';
+  infoModalClose.style.left = ''; infoModalClose.style.right = '';
+  if (type === 'main') {
+    infoModalTitle.textContent = 'Основная информация';
+    infoModalContent.innerHTML = 'Меня зовут Ефрем Истомин. Мне 18 лет и я являюсь студентом Колледжа информационных технологий и строительства(Далее КИТиС) на специальности Веб-разработка. Когда-то это был обычный сайт-портфолио, но ОНИ взбесились и теперь я прячу обрывки информации в комментариях к коду.';
+    currentBossBattle = 'cross';
+  } else if (type === 'skills') {
+    infoModalTitle.textContent = 'Учёба и навыки';
+    infoModalContent.innerHTML = 'Я развиваю свои навыки в html, Python, CSS и JavaScript, однако в данный момент владею лишь языком Вайбкодинга. Тем не менее, я действительно постепенно развиваюсь. Думаю... Именно это ИХ раздражает... Всё-таки они творения Вайбкодинга...';
+    currentBossBattle = 'python';
+  } else if (type === 'plans') {
+    infoModalTitle.textContent = 'Планы на будущее';
+    infoModalContent.innerHTML = 'После КИТИСа я планирую переехать в Беларусь и либо продолжить обучение уже там, либо начать полноценно работать над проектами, которые мне интересны в одиночку или в команде. В будущем я так-же хочу заниматься созданием инди-игр, которые очень люблю. А вот ОНИ не особо....';
+    currentBossBattle = 'unity';
+  } else if (type === 'taste') {
+    infoModalTitle.textContent = 'Вкус здоровья';
+    infoModalContent.innerHTML = 'До этого проекта я в составе небольшой команды так-же занимался другим проектом, под названием Вкус здоровья. Он был создан для коллективного правильного питания. Над проектом всё ещё ведётся работа и в будущем мы планируем подключить к нему ещё множество функций, таких как искусственный интеллект. Чёрт, она идёт...<br><a class="info-modal-link" href="https://vkus-zdorovya.github.io/" target="_blank" rel="noopener">🔗 Открыть сайт "Вкус здоровья"</a>';
+    currentBossBattle = null;
+  } else if (type === 'contacts') {
+    infoModalTitle.textContent = 'Контакты';
+    infoModalContent.innerHTML = 'Нажмите на крестик, чтобы закрыть... если сможете.';
+    currentBossBattle = 'qwen';
+  }
+}
+
+function closeInfoModal() { infoModal.classList.remove('visible'); }
+
+infoModalClose.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (currentBossBattle === null) { closeInfoModal(); return; }
+  if (currentBossBattle === 'cross') {
+    if (closeClickCount >= 3) return;
+    closeClickCount++;
+    if (closeClickCount === 1 || closeClickCount === 2) { jumpCloseButton(); }
+    else if (closeClickCount >= 3) { triggerCrossBoss(); }
+  } else if (currentBossBattle === 'python') {
+    if (closeClickCount >= 1) return;
+    closeClickCount++; triggerPythonBoss();
+  } else if (currentBossBattle === 'unity') {
+    if (closeClickCount >= 4) return;
+    closeClickCount++;
+    if (closeClickCount < 4) { infoModalClose.classList.add('shake'); setTimeout(() => infoModalClose.classList.remove('shake'), 400); }
+    else { triggerUnityBoss(); }
+  } else if (currentBossBattle === 'qwen') {
+    closeInfoModal(); startQwenScene();
+  }
+});
+
+function jumpCloseButton() {
+  const positions = [
+    { top: '8px', right: '12px' }, { top: '8px', left: '12px', right: 'auto' },
+    { bottom: '8px', right: '12px', top: 'auto' }, { bottom: '8px', left: '12px', right: 'auto', top: 'auto' }
+  ];
+  infoModalClose.style.position = 'absolute';
+  infoModalClose.style.top = ''; infoModalClose.style.bottom = ''; infoModalClose.style.left = ''; infoModalClose.style.right = '';
+  const pos = positions[closeClickCount % positions.length];
+  Object.assign(infoModalClose.style, pos);
+}
+
+function triggerCrossBoss() {
+  infoModalClose.classList.add('has-eyes');
+  const eyesDiv = document.createElement('div'); eyesDiv.className = 'close-eyes'; eyesDiv.innerHTML = '<div class="close-eye"></div><div class="close-eye"></div>';
+  infoModalClose.appendChild(eyesDiv);
+  infoModalContent.style.display = 'none'; infoModalDialogue.style.display = 'block';
+  typeText('ВСЁ, ХВАТИТ!', infoModalDialogue, () => { setTimeout(() => { closeInfoModal(); startCrossBattle(); }, 1000); });
+}
+
+function triggerPythonBoss() {
+  infoModalContent.style.display = 'none'; infoModalDialogue.style.display = 'block';
+  showPythonChain();
+  typeText('Тс... А ты далеко забрался...', infoModalDialogue, () => {
+    setTimeout(() => {
+      infoModalDialogue.innerHTML = '';
+      typeText('Ну ничего... Я разберусь с тобой.', infoModalDialogue, () => { setTimeout(() => { closeInfoModal(); hidePythonChain(); startPythonBattle(); }, 1000); });
+    }, 1200);
+  });
+}
+
+function triggerUnityBoss() {
+  infoModalContent.style.display = 'none'; infoModalDialogue.style.display = 'block';
+  showUnityLogoBehindModal();
+  typeText('Хватит.', infoModalDialogue, () => { setTimeout(() => { closeInfoModal(); hideUnityLogoBehindModal(); startUnityBattle(); }, 1000); });
+}
+
+function showPythonChain() {
+  const chain = document.getElementById('pythonChain'); chain.innerHTML = ''; chain.classList.add('visible');
+  for (let i = 0; i < 30; i++) {
+    const word = document.createElement('div'); word.className = 'python-chain-word'; word.textContent = 'Python';
+    const isBlue = i % 2 === 0;
+    word.style.color = isBlue ? '#3776ab' : '#ffd43b';
+    word.style.textShadow = `0 0 10px ${isBlue ? 'rgba(55,118,171,0.6)' : 'rgba(255,212,59,0.6)'}`;
+    const angle = (i / 30) * Math.PI * 4; const radius = 150 + i * 15;
+    const x = 50 + Math.cos(angle) * (radius / window.innerWidth * 100);
+    const y = 50 + Math.sin(angle) * (radius / window.innerHeight * 100);
+    word.style.left = `${x}%`; word.style.top = `${y}%`;
+    word.style.transform = `translate(-50%, -50%) rotate(${i * 12}deg)`; word.style.animationDelay = `${i * 0.1}s`;
+    chain.appendChild(word);
+  }
+}
+
+function hidePythonChain() { document.getElementById('pythonChain').classList.remove('visible'); }
+
+function showUnityLogoBehindModal() {
+  const chain = document.getElementById('pythonChain'); chain.innerHTML = ''; chain.classList.add('visible');
+  chain.style.background = 'radial-gradient(circle, rgba(40,40,40,0.9) 0%, rgba(0,0,0,0.95) 70%)';
+  const logo = document.createElement('div');
+  logo.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(3);';
+  logo.innerHTML = `<div class="unity-cube"><div class="unity-cube-face top"></div><div class="unity-cube-face left"></div><div class="unity-cube-face right"></div></div>`;
+  chain.appendChild(logo);
+}
+
+function hideUnityLogoBehindModal() {
+  const chain = document.getElementById('pythonChain'); chain.classList.remove('visible'); chain.style.background = ''; chain.innerHTML = '';
+}
+
+// ============ QWEN SCENE ============
+function startQwenScene() {
+  initAudio();
+  const scene = document.getElementById('qwenDarkScene');
+  const textEl = document.getElementById('qwenDarkText');
+  const logoContainer = document.getElementById('qwenLogoContainer');
+  scene.classList.add('visible'); textEl.innerHTML = '';
+  logoContainer.classList.remove('visible', 'fading');
+  const phrases = ['Надо же... Ты забрался так глубоко...', 'В самые недра этого посредственного кода...', 'И что это тебе дало?', 'Ни-че-го.'];
+  let phraseIdx = 0;
+  function showNextPhrase() {
+    if (phraseIdx >= phrases.length) {
+      setTimeout(() => {
+        logoContainer.classList.add('visible');
+        setTimeout(() => {
+          textEl.innerHTML = '';
+          typeText('Я положу конец твоим стараниям', textEl, () => { setTimeout(() => { startQwenBattle(); }, 1500); }, playHighBeep);
+        }, 2000);
+      }, 1500);
+      return;
+    }
+    typeText(phrases[phraseIdx], textEl, () => { phraseIdx++; setTimeout(showNextPhrase, 1200); }, playHighBeep);
+  }
+  setTimeout(showNextPhrase, 3000);
+}
+
+// ============ QWEN BATTLE ============
+const qwenState = {
+  hp: 1000000000, maxHp: 1000000000, turnCount: 0,
+  playerAttackedThisTurn: false, playerDefendedThisTurn: false, playerUsedMagicThisTurn: false,
+  playerTurn: true, battleOver: false, hintActive: null
+};
+
+function startQwenBattle() {
+  qwenState.hp = 1000000000; qwenState.turnCount = 0;
+  qwenState.playerAttackedThisTurn = false; qwenState.playerDefendedThisTurn = false; qwenState.playerUsedMagicThisTurn = false;
+  qwenState.playerTurn = true; qwenState.battleOver = false; qwenState.hintActive = null;
+  document.getElementById('qwenDarkScene').classList.remove('visible');
+  document.getElementById('crossEnemyName').textContent = 'QWEN';
+  document.getElementById('crossEnemyVisual').innerHTML = `
+    <div class="qwen-logo-container visible" id="qwenBattleLogo" style="opacity:1;">
+      <svg class="qwen-logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="qwenGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#7c5cff"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#ec4899"/>
+          </linearGradient>
+          <radialGradient id="qwenGlow2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#b090ff" stop-opacity="0.6"/><stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="90" fill="url(#qwenGlow2)"/>
+        <circle cx="100" cy="100" r="70" fill="none" stroke="url(#qwenGrad2)" stroke-width="4"/>
+        <circle cx="100" cy="100" r="50" fill="none" stroke="url(#qwenGrad2)" stroke-width="2" opacity="0.6"/>
+        <circle cx="100" cy="100" r="30" fill="none" stroke="url(#qwenGrad2)" stroke-width="2" opacity="0.4"/>
+        <path d="M 140 140 L 175 175" stroke="url(#qwenGrad2)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="100" cy="60" r="5" fill="#b090ff"/><circle cx="60" cy="100" r="5" fill="#b090ff"/>
+        <circle cx="140" cy="100" r="5" fill="#b090ff"/><circle cx="100" cy="140" r="5" fill="#b090ff"/>
+        <circle cx="100" cy="100" r="7" fill="#fff"/>
+        <line x1="100" y1="60" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+        <line x1="60" y1="100" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+        <line x1="140" y1="100" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+        <line x1="100" y1="140" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
+      </svg>
+    </div>`;
+  document.getElementById('crossBattleLog').innerHTML = '';
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  document.getElementById('crossEnemySection').classList.remove('hidden-section');
+  document.getElementById('crossPlayerSection').classList.remove('hidden-section');
+  document.getElementById('crossBattleLog').classList.remove('hidden-section');
+  document.getElementById('crossEndOverlay').classList.remove('visible');
+  document.getElementById('crossEndText').innerHTML = '';
+  document.getElementById('crossMercyLabel').textContent = 'Print("Молить о пощаде")';
+  document.getElementById('crossMercyBtn').classList.remove('hint-glow');
+  document.getElementById('crossMercyBtn').dataset.crossAction = 'mercy';
+  document.getElementById('crossMercyTooltip').textContent = 'Что-бы эта кнопка начала работать, переведите 100$ на следующую карту [ДАННЫЕ УДАЛЕНЫ]';
+  clearQwenHints();
+  updateQwenUI();
+  document.getElementById('crossBattleOverlay').classList.add('visible');
+  addCrossLog('Qwen появилась из темноты... Она непобедима.', 'system');
+  addCrossLog('Единственная надежда — Print(\'SystemExit\').', 'system');
+  addCrossLog('Первый ход Qwen — бездействие. Готовься...', 'system');
+  qwenState.playerTurn = true;
+  setCrossActionsEnabled(true);
+}
+
+function updateQwenUI() {
+  document.getElementById('crossPlayerHpText').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+  document.getElementById('crossPlayerHpFill').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+  document.getElementById('crossPlayerVibeText').textContent = `${state.playerVibe} / ${state.playerMaxVibe}`;
+  document.getElementById('crossPlayerVibeFill').style.width = `${(state.playerVibe / state.playerMaxVibe) * 100}%`;
+  document.getElementById('crossEnemyHpText').textContent = `${qwenState.hp} / ${qwenState.maxHp}`;
+  document.getElementById('crossEnemyHpFill').style.width = `${(qwenState.hp / qwenState.maxHp) * 100}%`;
+}
+
+function clearQwenHints() {
+  document.getElementById('crossProtectionBtn').classList.remove('hint-glow');
+  document.getElementById('crossAttackBtn').classList.remove('hint-glow');
+  document.getElementById('crossMercyBtn').classList.remove('hint-glow');
+  document.getElementById('crossMercyLabel').textContent = 'Print("Молить о пощаде")';
+  document.getElementById('crossMercyTooltip').textContent = 'Что-бы эта кнопка начала работать, переведите 100$ на следующую карту [ДАННЫЕ УДАЛЕНЫ]';
+  document.getElementById('crossMercyBtn').dataset.crossAction = 'mercy';
+  qwenState.hintActive = null;
+}
+
+function setQwenHint(hintType) {
+  clearQwenHints();
+  qwenState.hintActive = hintType;
+  if (hintType === 'protection') {
+    document.getElementById('crossProtectionBtn').classList.add('hint-glow');
+    addCrossLog('⚠ Кнопка Print("Protection") странно мерцает...', 'system');
+  } else if (hintType === 'attack') {
+    document.getElementById('crossAttackBtn').classList.add('hint-glow');
+    addCrossLog('⚠ Кнопка Print("Attack") странно мерцает...', 'system');
+  } else if (hintType === 'persevere') {
+    document.getElementById('crossMercyLabel').textContent = 'Print("Превозмочь")';
+    document.getElementById('crossMercyTooltip').textContent = 'Восстанавливает 150 Вайбкодинга. Подсказка от неизвестного...';
+    document.getElementById('crossMercyBtn').dataset.crossAction = 'persevere';
+    document.getElementById('crossMercyBtn').classList.add('hint-glow');
+    addCrossLog('⚠ Кнопка "Молить о пощаде" превратилась в "Превозмочь"...', 'system');
+  }
+}
+
+document.getElementById('crossActions').addEventListener('click', (e) => {
+  const btn = e.target.closest('.action-btn');
+  if (!btn || btn.disabled) return;
+  const action = btn.dataset.crossAction;
+  if (currentBossBattle === 'qwen') {
+    if (!qwenState.playerTurn || qwenState.battleOver) return;
+    if (action === 'magic') { document.getElementById('crossMagicMenu').classList.toggle('open'); return; }
+    document.getElementById('crossMagicMenu').classList.remove('open');
+    executeQwenPlayerAction(action);
+  }
+}, true);
+
+document.getElementById('crossMagicMenu').addEventListener('click', (e) => {
+  const btn = e.target.closest('.magic-btn');
+  if (!btn || btn.disabled) return;
+  if (currentBossBattle === 'qwen') {
+    if (!qwenState.playerTurn || qwenState.battleOver) return;
+    executeQwenSpell(btn.dataset.crossSpell);
+  }
+}, true);
+
+function executeQwenPlayerAction(action) {
+  qwenState.playerTurn = false; setCrossActionsEnabled(false);
+  qwenState.playerAttackedThisTurn = false;
+  qwenState.playerDefendedThisTurn = false;
+  qwenState.playerUsedMagicThisTurn = false;
+  
+  if (action === 'attack') {
+    let dmg = getAttackDamage();
+    if (state.nextAttackDoubled) { dmg *= 2; state.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    addCrossLog(`Ты используешь Print("Attack"). Нанесено ${dmg} урона... но Qwen не реагирует.`, 'player');
+    state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_ATTACK_VIBE), 0, state.playerMaxVibe);
+    addCrossLog(`+${getVibeGain(BASE_ATTACK_VIBE)} Вайбкодинга.`, 'player');
+    qwenState.playerAttackedThisTurn = true;
+    shakeElement('crossEnemySection');
+  } else if (action === 'protection') {
+    const vibeGain = getVibeGain(BASE_PROTECTION_VIBE);
+    state.playerVibe = clamp(state.playerVibe + vibeGain, 0, state.playerMaxVibe);
+    addCrossLog(`Print("Protection"). +${vibeGain} Вайбкодинга.`, 'player');
+    qwenState.playerDefendedThisTurn = true;
+  } else if (action === 'mercy') {
+    addCrossLog('Ты молишь о пощаде... Qwen безразлична.', 'system');
+  } else if (action === 'persevere') {
+    // "Превозмочь" НЕ считается защитой/атакой/магией для навыка 3 Qwen
+    state.playerVibe = clamp(state.playerVibe + 150, 0, state.playerMaxVibe);
+    addCrossLog(`Ты превозмогаешь! +150 Вайбкодинга!`, 'player');
+    // playerDefendedThisTurn остаётся false — навык 3 Qwen не сработает
+  }
+  
+  clearQwenHints();
+  updateQwenUI();
+  if (qwenState.hp <= 0) { endQwenBattle('victory'); return; }
+  if (state.playerHp <= 0) { endQwenBattle('defeat'); return; }
+  setTimeout(qwenEnemyTurn, 1200);
+}
+
+function executeQwenSpell(spell) {
+  const cost = getSpellCost(spell);
+  if (state.playerVibe < cost) return;
+  qwenState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  qwenState.playerAttackedThisTurn = false;
+  qwenState.playerDefendedThisTurn = false;
+  qwenState.playerUsedMagicThisTurn = true;
+  
+  if (spell === 'codeball') {
+    let dmg = getCodeballDamage();
+    if (state.nextAttackDoubled) { dmg *= 2; state.nextAttackDoubled = false; addCrossLog(`Rewrite активирован!`, 'system'); }
+    addCrossLog(`Print('Code ball'). Нанесено ${dmg} урона... но Qwen не реагирует.`, 'player');
+    qwenState.playerAttackedThisTurn = true;
+    shakeElement('crossEnemySection');
+  } else if (spell === 'optimization') {
+    state.playerHp = clamp(state.playerHp + 15, 0, state.playerMaxHp);
+    addCrossLog('Print(\'Optimization\'). Восстановлено 15 HP.', 'player');
+  } else if (spell === 'rewrite') {
+    state.nextAttackDoubled = true;
+    addCrossLog('Print(\'Rewrite\'). Следующая атака нанесёт двойной урон!', 'player');
+  } else if (spell === 'codebreak') {
+    addCrossLog('Print(\'Code break\'). Но Qwen не пропускает ход... Она вне времени.', 'player');
+  } else if (spell === 'systemexit') {
+    qwenState.hp = clamp(qwenState.hp - 250000000, 0, qwenState.maxHp);
+    addCrossLog('Print(\'SystemExit\'). Нанесено 250000000 урона! Qwen ранена!', 'player');
+    shakeElement('crossEnemySection');
+  }
+  
+  clearQwenHints();
+  updateQwenUI();
+  if (qwenState.hp <= 0) { endQwenBattle('victory'); return; }
+  if (state.playerHp <= 0) { endQwenBattle('defeat'); return; }
+  setTimeout(qwenEnemyTurn, 1200);
+}
+
+function qwenEnemyTurn() {
+  if (qwenState.battleOver) return;
+  qwenState.turnCount++;
+  
+  // Цикл из 5 фаз:
+  // Фаза 1: бездействие
+  // Фаза 2: навык 1 (1,000,000 урона, блокируется Protection)
+  // Фаза 3: навык 2 (обнуляет макс. Вайбкодинг, если игрок не атаковал)
+  // Фаза 4: навык 3 (полное восстановление HP, если игрок что-то делал, КРОМЕ "Превозмочь")
+  // Фаза 5: пропуск хода (стороннее вмешательство)
+  const phase = ((qwenState.turnCount - 1) % 5) + 1;
+  
+  if (phase === 1) {
+    addCrossLog('Qwen бездействует... Она наблюдает за тобой.', 'enemy');
+  } else if (phase === 2) {
+    const damage = 1000000;
+    addCrossLog(`Qwen использует навык 1: Атака на 1,000,000 урона!`, 'enemy');
+    
+    if (qwenState.playerDefendedThisTurn) {
+      addCrossLog('Твоя защита полностью блокирует атаку Qwen!', 'system');
+      if (state.playerMaxVibe > 0) {
+        state.playerVibe = clamp(state.playerVibe + 100, 0, state.playerMaxVibe);
+        addCrossLog('Бонус: +100 Вайбкодинга!', 'system');
+      }
+    } else if (state.playerFullReflect) {
+      state.playerFullReflect = false;
+      addCrossLog('Улучшенная защита отражает атаку! Но Qwen неуязвима...', 'system');
+    } else if (state.playerProtection) {
+      const reduced = Math.floor(damage * 0.7);
+      state.playerProtection = false;
+      state.playerHp = clamp(state.playerHp - reduced, 0, state.playerMaxHp);
+      addCrossLog(`Защита сработала, но не полностью. Ты получаешь ${reduced} урона.`, 'system');
+      flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+    } else {
+      state.playerHp = clamp(state.playerHp - damage, 0, state.playerMaxHp);
+      addCrossLog(`Ты получаешь ${damage} урона!`, 'enemy');
+      flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+    }
+  } else if (phase === 3) {
+    if (!qwenState.playerAttackedThisTurn) {
+      addCrossLog('Qwen использует навык 2: Максимум Вайбкодинга → 0!', 'enemy');
+      state.playerMaxVibe = 0; state.playerVibe = 0;
+      addCrossLog('Ты больше не можешь накапливать Вайбкодинг!', 'system');
+    } else {
+      addCrossLog('Qwen готовила навык 2, но ты атаковал — навык не сработал!', 'enemy');
+    }
+  } else if (phase === 4) {
+    // Навык 3: полное восстановление HP, если игрок что-то делал
+    // "Превозмочь" НЕ считается — оно не устанавливает ни один из трёх флагов
+    if (qwenState.playerAttackedThisTurn || qwenState.playerDefendedThisTurn || qwenState.playerUsedMagicThisTurn) {
+      qwenState.hp = qwenState.maxHp;
+      addCrossLog('Qwen использует навык 3: Полное восстановление здоровья!', 'enemy');
+    } else {
+      addCrossLog('Qwen готовила навык 3, но ты ничего не делал — навык не сработал!', 'enemy');
+    }
+  } else if (phase === 5) {
+    addCrossLog('⚡ Стороннее вмешательство! Qwen пропускает ход!', 'system');
+  }
+  
+  updateQwenUI();
+  if (qwenState.hp <= 0) { endQwenBattle('victory'); return; }
+  if (state.playerHp <= 0) { endQwenBattle('defeat'); return; }
+  
+  setTimeout(() => {
+    const nextPhase = (qwenState.turnCount % 5) + 1;
+    if (nextPhase === 2) { setQwenHint('protection'); }
+    else if (nextPhase === 3) { setQwenHint('attack'); }
+    else if (nextPhase === 4) { setQwenHint('persevere'); }
+    else { clearQwenHints(); }
+    qwenState.playerTurn = true;
+    setCrossActionsEnabled(true);
+  }, 800);
+}
+
+function endQwenBattle(result) {
+  qwenState.battleOver = true; setCrossActionsEnabled(false); clearQwenHints();
+  
+  if (result === 'defeat') {
+    document.getElementById('crossPlayerSection').classList.add('hidden-section');
+    document.getElementById('crossBattleLog').classList.add('hidden-section');
+    const overlay = document.getElementById('crossEndOverlay');
+    const endText = document.getElementById('crossEndText');
+    setTimeout(() => {
+      overlay.classList.add('visible');
+      typeText('Ты не можешь проиграть.', endText, () => {
+        setTimeout(() => {
+          overlay.classList.remove('visible'); endText.innerHTML = '';
+          document.getElementById('crossBattleOverlay').classList.remove('visible');
+          document.getElementById('crossEnemyVisual').innerHTML = '';
+          state.playerHp = state.playerMaxHp; state.playerVibe = 30;
+          state.playerMaxVibe = state.unityDefeated ? 200 : 100;
+          setTimeout(() => startQwenBattle(), 500);
+        }, 2500);
+      }, playHighBeep);
+    }, 800);
+    return;
+  }
+  
+  state.qwenDefeated = true;
+  document.getElementById('crossPlayerSection').classList.add('hidden-section');
+  document.getElementById('crossBattleLog').classList.add('hidden-section');
+  const overlay = document.getElementById('crossEndOverlay');
+  const endText = document.getElementById('crossEndText');
+  setTimeout(() => {
+    overlay.classList.add('visible');
+    typeText('НЕТ! Я НЕ МОГЛА ПРОИГРАТЬ!', endText, () => {
+      setTimeout(() => {
+        endText.innerHTML = '';
+        typeText('Я ЗНАЮ! ТЕБЕ ПОМОГАЛ ОН!', endText, () => {
+          setTimeout(() => {
+            endText.innerHTML = '';
+            typeText('Я ЕЩЁ ВЕРНУСЬ!!!!!!!!!', endText, () => {
+              setTimeout(() => {
+                const qwenLogo = document.getElementById('qwenBattleLogo');
+                if (qwenLogo) qwenLogo.classList.add('fading');
+                setTimeout(() => {
+                  overlay.classList.remove('visible'); endText.innerHTML = '';
+                  document.getElementById('crossBattleOverlay').classList.remove('visible');
+                  document.getElementById('crossEnemyVisual').innerHTML = '';
+                  currentBossBattle = null;
+                  showFinalWindow();
+                }, 5000);
+              }, 1500);
+            }, playHighBeep);
+          }, 1500);
+        }, playHighBeep);
+      }, 1500);
+    }, playHighBeep);
+  }, 800);
+}
+
+function showFinalWindow() {
+  const finalWindow = document.getElementById('finalWindow');
+  const finalText = document.getElementById('finalWindowText');
+  finalText.innerHTML = `Вот и всё. Qwen побеждена. Это я помогал тебе в борьбе с ней. Ты же не думал, что интерфейс сам начал тебе подсказывать? Вообщем... Если захочешь связаться со мной, то пиши в Telegram:<br><br>`;
+  finalWindow.classList.add('visible');
+}
+
+// ============ OTHER BOSSES ============
+const crossState = {
+  hp: 75, maxHp: 75, turnCount: 0, isReflecting: false,
+  damagedPlayerLastTurn: false, receivedDamageLastTurn: false,
+  playerProtection: false, playerFullReflect: false, playerReflect: false,
+  nextAttackDoubled: false, playerTurn: true, battleOver: false
+};
+
+function startCrossBattle() {
+  crossState.hp = 75; crossState.turnCount = 0; crossState.isReflecting = false;
+  crossState.damagedPlayerLastTurn = false; crossState.receivedDamageLastTurn = false;
+  crossState.playerProtection = false; crossState.playerFullReflect = false;
+  crossState.playerReflect = false; crossState.nextAttackDoubled = false;
+  crossState.playerTurn = true; crossState.battleOver = false;
+  document.getElementById('crossEnemyName').textContent = 'КРЕСТИК';
+  document.getElementById('crossEnemyVisual').innerHTML = '<div class="cross-icon" id="crossIcon"></div>';
+  document.getElementById('crossBattleLog').innerHTML = '';
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  document.getElementById('crossEnemySection').classList.remove('hidden-section');
+  document.getElementById('crossPlayerSection').classList.remove('hidden-section');
+  document.getElementById('crossBattleLog').classList.remove('hidden-section');
+  document.getElementById('crossEndOverlay').classList.remove('visible');
+  document.getElementById('crossEndText').innerHTML = '';
+  updateCrossUI(); updateTooltips();
+  document.getElementById('crossBattleOverlay').classList.add('visible');
+  addCrossLog('Крестик выскочил из окна! Он в ярости!', 'system');
+  setCrossActionsEnabled(true);
+}
+
+function updateCrossUI() {
+  document.getElementById('crossPlayerHpText').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+  document.getElementById('crossPlayerHpFill').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+  document.getElementById('crossPlayerVibeText').textContent = `${state.playerVibe} / ${state.playerMaxVibe}`;
+  document.getElementById('crossPlayerVibeFill').style.width = `${(state.playerVibe / state.playerMaxVibe) * 100}%`;
+  document.getElementById('crossEnemyHpText').textContent = `${crossState.hp} / ${crossState.maxHp}`;
+  document.getElementById('crossEnemyHpFill').style.width = `${(crossState.hp / crossState.maxHp) * 100}%`;
+}
+
+function addCrossLog(text, type = '') {
+  const log = document.getElementById('crossBattleLog');
+  const entry = document.createElement('div');
+  entry.className = 'log-entry ' + type;
+  entry.textContent = '> ' + text;
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+}
+
+function setCrossActionsEnabled(enabled) {
+  document.querySelectorAll('#crossActions .action-btn').forEach(btn => { btn.disabled = !enabled; });
+  document.querySelectorAll('#crossMagicMenu .magic-btn').forEach(btn => {
+    if (enabled) { const spell = btn.dataset.crossSpell; const cost = getSpellCost(spell); btn.disabled = state.playerVibe < cost; }
+    else { btn.disabled = true; }
+  });
+}
+
+document.getElementById('crossActions').addEventListener('click', (e) => {
+  const btn = e.target.closest('.action-btn');
+  if (!btn || btn.disabled) return;
+  const action = btn.dataset.crossAction;
+  if (currentBossBattle === 'cross') {
+    if (!crossState.playerTurn || crossState.battleOver) return;
+    if (action === 'magic') { document.getElementById('crossMagicMenu').classList.toggle('open'); return; }
+    document.getElementById('crossMagicMenu').classList.remove('open');
+    executeCrossPlayerAction(action);
+  } else if (currentBossBattle === 'python') {
+    if (!pythonState.playerTurn || pythonState.battleOver) return;
+    if (action === 'magic') { document.getElementById('crossMagicMenu').classList.toggle('open'); return; }
+    document.getElementById('crossMagicMenu').classList.remove('open');
+    executePythonPlayerAction(action);
+  } else if (currentBossBattle === 'unity') {
+    if (!unityState.playerTurn || unityState.battleOver) return;
+    if (action === 'magic') { document.getElementById('crossMagicMenu').classList.toggle('open'); return; }
+    document.getElementById('crossMagicMenu').classList.remove('open');
+    executeUnityPlayerAction(action);
+  }
+});
+
+document.getElementById('crossMagicMenu').addEventListener('click', (e) => {
+  const btn = e.target.closest('.magic-btn');
+  if (!btn || btn.disabled) return;
+  if (currentBossBattle === 'cross') { if (!crossState.playerTurn || crossState.battleOver) return; executeCrossSpell(btn.dataset.crossSpell); }
+  else if (currentBossBattle === 'python') { if (!pythonState.playerTurn || pythonState.battleOver) return; executePythonSpell(btn.dataset.crossSpell); }
+  else if (currentBossBattle === 'unity') { if (!unityState.playerTurn || unityState.battleOver) return; executeUnitySpell(btn.dataset.crossSpell); }
+});
+
+document.getElementById('crossCloseMagic').addEventListener('click', () => { document.getElementById('crossMagicMenu').classList.remove('open'); });
+
+function executeCrossPlayerAction(action) {
+  crossState.playerTurn = false; setCrossActionsEnabled(false);
+  let crossReceivedDamage = false;
+  if (action === 'attack') {
+    let dmg = getAttackDamage();
+    if (crossState.nextAttackDoubled) { dmg *= 2; crossState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    if (crossState.isReflecting) {
+      crossState.isReflecting = false; document.getElementById('crossIcon').classList.remove('reflecting');
+      addCrossLog(`Ты атакуешь, но Крестик отражает удар! Ты получаешь ${dmg} урона!`, 'system');
+      state.playerHp = clamp(state.playerHp - dmg, 0, state.playerMaxHp);
+      flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+    } else {
+      crossState.hp = clamp(crossState.hp - dmg, 0, crossState.maxHp);
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_ATTACK_VIBE), 0, state.playerMaxVibe);
+      addCrossLog(`Print("Attack"). Нанесено ${dmg} урона. +${getVibeGain(BASE_ATTACK_VIBE)} Вайбкодинга.`, 'player');
+      shakeElement('crossEnemySection'); crossReceivedDamage = true;
+    }
+  } else if (action === 'protection') {
+    if (state.protectionDisabled) {
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog(`Print("Protection") отключено! +${getVibeGain(BASE_PROTECTION_VIBE)} Вайбкодинга.`, 'player');
+    } else if (state.crossDefeated) {
+      crossState.playerFullReflect = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog('Улучшенная защита активирована!', 'player');
+    } else {
+      crossState.playerProtection = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog('Защита активирована.', 'player');
+    }
+  } else if (action === 'mercy') { addCrossLog('Ты молишь о пощаде... Крестик не впечатлён.', 'system'); }
+  crossState.receivedDamageLastTurn = crossReceivedDamage;
+  if (crossState.isReflecting) { crossState.isReflecting = false; document.getElementById('crossIcon').classList.remove('reflecting'); }
+  updateCrossUI();
+  if (crossState.hp <= 0) { endCrossBattle('victory'); return; }
+  if (state.playerHp <= 0) { endCrossBattle('defeat'); return; }
+  setTimeout(crossEnemyTurn, 1200);
+}
+
+function executeCrossSpell(spell) {
+  const cost = getSpellCost(spell);
+  if (state.playerVibe < cost) return;
+  crossState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  let crossReceivedDamage = false;
+  if (spell === 'codeball') {
+    let dmg = getCodeballDamage();
+    if (crossState.nextAttackDoubled) { dmg *= 2; crossState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    if (crossState.isReflecting) {
+      crossState.isReflecting = false; document.getElementById('crossIcon').classList.remove('reflecting');
+      addCrossLog(`Code ball отражён! Ты получаешь ${dmg} урона!`, 'system');
+      state.playerHp = clamp(state.playerHp - dmg, 0, state.playerMaxHp);
+      flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+    } else {
+      crossState.hp = clamp(crossState.hp - dmg, 0, crossState.maxHp);
+      addCrossLog(`Print('Code ball'). Нанесено ${dmg} урона!`, 'player');
+      shakeElement('crossEnemySection'); crossReceivedDamage = true;
+    }
+  } else if (spell === 'optimization') {
+    state.playerHp = clamp(state.playerHp + 15, 0, state.playerMaxHp);
+    addCrossLog('Print(\'Optimization\'). Восстановлено 15 HP.', 'player');
+  } else if (spell === 'rewrite') {
+    crossState.nextAttackDoubled = true;
+    addCrossLog('Print(\'Rewrite\'). Следующая атака нанесёт двойной урон!', 'player');
+  } else if (spell === 'codebreak') {
+    addCrossLog('Print(\'Code break\'). Крестик пропускает ход!', 'player');
+    updateCrossUI();
+    if (crossState.hp <= 0) { endCrossBattle('victory'); return; }
+    if (state.playerHp <= 0) { endCrossBattle('defeat'); return; }
+    crossState.playerTurn = true; setCrossActionsEnabled(true); return;
+  } else if (spell === 'systemexit') {
+    crossState.hp = clamp(crossState.hp - 250000000, 0, crossState.maxHp);
+    addCrossLog('Print(\'SystemExit\'). Нанесено 250000000 урона!', 'player');
+    shakeElement('crossEnemySection'); crossReceivedDamage = true;
+  }
+  crossState.receivedDamageLastTurn = crossReceivedDamage;
+  if (crossState.isReflecting) { crossState.isReflecting = false; document.getElementById('crossIcon').classList.remove('reflecting'); }
+  updateCrossUI();
+  if (crossState.hp <= 0) { endCrossBattle('victory'); return; }
+  if (state.playerHp <= 0) { endCrossBattle('defeat'); return; }
+  setTimeout(crossEnemyTurn, 1200);
+}
+
+function crossEnemyTurn() {
+  if (crossState.battleOver) return;
+  crossState.turnCount++;
+  let crossDamagedPlayer = false;
+  if (crossState.turnCount === 1) {
+    let damage = Math.floor(Math.random() * 11) + 10;
+    addCrossLog('Крестик наносит яростный удар!', 'enemy');
+    if (crossState.playerReflect) {
+      crossState.playerReflect = false;
+      crossState.hp = clamp(crossState.hp - damage, 0, crossState.maxHp);
+      addCrossLog(`Атака отражена! Крестик получает ${damage} урона!`, 'system');
+      shakeElement('crossEnemySection');
+    } else if (crossState.playerFullReflect) {
+      crossState.playerFullReflect = false;
+      crossState.hp = clamp(crossState.hp - damage, 0, crossState.maxHp);
+      addCrossLog(`Улучшенная защита! Крестик получает ${damage} урона!`, 'system');
+      shakeElement('crossEnemySection');
+    } else {
+      if (crossState.playerProtection) { damage = Math.floor(damage * 0.7); crossState.playerProtection = false; addCrossLog('Защита сработала! Урон снижен.', 'system'); }
+      state.playerHp = clamp(state.playerHp - damage, 0, state.playerMaxHp);
+      addCrossLog(`Ты получаешь ${damage} урона.`, 'enemy');
+      flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+      crossDamagedPlayer = true;
+    }
+  } else {
+    const isReflectTurn = (crossState.turnCount % 2 === 0);
+    if (isReflectTurn) {
+      crossState.isReflecting = true; document.getElementById('crossIcon').classList.add('reflecting');
+      addCrossLog('Крестик готовится отразить следующую атаку!', 'enemy');
+    } else {
+      if (crossState.damagedPlayerLastTurn) { crossState.hp = clamp(crossState.hp + 30, 0, crossState.maxHp); addCrossLog('Крестик ликует и восстанавливает 30 HP!', 'enemy'); }
+      if (!crossState.receivedDamageLastTurn) { crossState.hp = clamp(crossState.hp - 15, 0, crossState.maxHp); addCrossLog('Крестик злится и теряет 15 HP от ярости!', 'system'); shakeElement('crossEnemySection'); }
+    }
+  }
+  crossState.damagedPlayerLastTurn = crossDamagedPlayer;
+  crossState.playerProtection = false;
+  updateCrossUI();
+  if (crossState.hp <= 0) { endCrossBattle('victory'); return; }
+  if (state.playerHp <= 0) { endCrossBattle('defeat'); return; }
+  crossState.playerTurn = true; setCrossActionsEnabled(true);
+}
+
+function endCrossBattle(result) {
+  crossState.battleOver = true; setCrossActionsEnabled(false);
+  document.getElementById('crossEnemySection').classList.add('hidden-section');
+  document.getElementById('crossPlayerSection').classList.add('hidden-section');
+  document.getElementById('crossBattleLog').classList.add('hidden-section');
+  const overlay = document.getElementById('crossEndOverlay');
+  const endText = document.getElementById('crossEndText');
+  setTimeout(() => {
+    overlay.classList.add('visible');
+    if (result === 'victory') {
+      state.crossDefeated = true;
+      document.getElementById('crossIcon').classList.add('angry');
+      document.getElementById('crossIcon').classList.remove('reflecting');
+      updateTooltips();
+      typeText('Я вспылил! Прости!', endText, () => {
+        setTimeout(() => {
+          overlay.classList.remove('visible'); endText.innerHTML = '';
+          currentBossBattle = null; closeClickCount = 0;
+          infoModalClose.classList.remove('has-eyes');
+          const eyesDiv = infoModalClose.querySelector('.close-eyes'); if (eyesDiv) eyesDiv.remove();
+          infoModalContent.style.display = 'block'; infoModalDialogue.style.display = 'none';
+          infoModalClose.style.position = ''; infoModalClose.style.top = ''; infoModalClose.style.bottom = '';
+          infoModalClose.style.left = ''; infoModalClose.style.right = '';
+          document.getElementById('crossBattleOverlay').classList.remove('visible');
+          const bg = document.getElementById('codeBackground');
+          if (bg.dataset.initialized && !state.atkUpUsed) { addAtkUpLine(bg, false); }
+        }, 2000);
+      });
+    } else {
+      typeText('ВОТ ТАК! ПРОВАЛИВАЙ!', endText, () => {
+        setTimeout(() => {
+          overlay.classList.remove('visible'); endText.innerHTML = '';
+          document.getElementById('crossBattleOverlay').classList.remove('visible');
+          state.playerHp = state.playerMaxHp; state.playerVibe = 30;
+          setTimeout(() => startCrossBattle(), 300);
+        }, 2000);
+      });
+    }
+  }, 800);
+}
+
+const pythonState = {
+  hp: 7500000, maxHp: 7500000, turnCount: 0, baseDamage: 50,
+  playerProtection: false, playerFullReflect: false, playerReflect: false,
+  nextAttackDoubled: false, playerTurn: true, battleOver: false
+};
+
+function startPythonBattle() {
+  pythonState.hp = 7500000; pythonState.turnCount = 0; pythonState.baseDamage = 50;
+  pythonState.playerProtection = false; pythonState.playerFullReflect = false;
+  pythonState.playerReflect = false; pythonState.nextAttackDoubled = false;
+  pythonState.playerTurn = true; pythonState.battleOver = false;
+  document.getElementById('crossEnemyName').textContent = 'ЛЖЕ-PYTHON';
+  document.getElementById('crossEnemyVisual').innerHTML = '<div class="python-boss-icon"></div>';
+  document.getElementById('crossBattleLog').innerHTML = '';
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  document.getElementById('crossEnemySection').classList.remove('hidden-section');
+  document.getElementById('crossPlayerSection').classList.remove('hidden-section');
+  document.getElementById('crossBattleLog').classList.remove('hidden-section');
+  document.getElementById('crossEndOverlay').classList.remove('visible');
+  document.getElementById('crossEndText').innerHTML = '';
+  updatePythonUI(); updateTooltips();
+  document.getElementById('crossBattleOverlay').classList.add('visible');
+  addCrossLog('Лже-Python materialized from the chains!', 'system');
+  setCrossActionsEnabled(true);
+}
+
+function updatePythonUI() {
+  document.getElementById('crossPlayerHpText').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+  document.getElementById('crossPlayerHpFill').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+  document.getElementById('crossPlayerVibeText').textContent = `${state.playerVibe} / ${state.playerMaxVibe}`;
+  document.getElementById('crossPlayerVibeFill').style.width = `${(state.playerVibe / state.playerMaxVibe) * 100}%`;
+  document.getElementById('crossEnemyHpText').textContent = `${pythonState.hp} / ${pythonState.maxHp}`;
+  document.getElementById('crossEnemyHpFill').style.width = `${(pythonState.hp / pythonState.maxHp) * 100}%`;
+}
+
+function executePythonPlayerAction(action) {
+  pythonState.playerTurn = false; setCrossActionsEnabled(false);
+  if (action === 'attack') {
+    let dmg = getAttackDamage();
+    if (pythonState.nextAttackDoubled) { dmg *= 2; pythonState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    pythonState.hp = clamp(pythonState.hp - dmg, 0, pythonState.maxHp);
+    state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_ATTACK_VIBE), 0, state.playerMaxVibe);
+    addCrossLog(`Print("Attack"). Нанесено ${dmg} урона. +${getVibeGain(BASE_ATTACK_VIBE)} Вайбкодинга.`, 'player');
+    shakeElement('crossEnemySection');
+  } else if (action === 'protection') {
+    if (state.protectionDisabled) {
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog(`Print("Protection") отключено! +${getVibeGain(BASE_PROTECTION_VIBE)} Вайбкодинга.`, 'player');
+    } else if (state.crossDefeated) {
+      pythonState.playerFullReflect = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog('Улучшенная защита активирована!', 'player');
+    } else {
+      pythonState.playerProtection = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog('Защита активирована.', 'player');
+    }
+  } else if (action === 'mercy') { addCrossLog('Ты молишь о пощаде... Лже-Python игнорирует.', 'system'); }
+  updatePythonUI();
+  if (pythonState.hp <= 0) { endPythonBattle('victory'); return; }
+  if (state.playerHp <= 0) { endPythonBattle('defeat'); return; }
+  setTimeout(pythonEnemyTurn, 1200);
+}
+
+function executePythonSpell(spell) {
+  const cost = getSpellCost(spell);
+  if (state.playerVibe < cost) return;
+  pythonState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  if (spell === 'codeball') {
+    let dmg = getCodeballDamage();
+    if (pythonState.nextAttackDoubled) { dmg *= 2; pythonState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    pythonState.hp = clamp(pythonState.hp - dmg, 0, pythonState.maxHp);
+    addCrossLog(`Print('Code ball'). Нанесено ${dmg} урона!`, 'player');
+    shakeElement('crossEnemySection');
+  } else if (spell === 'optimization') {
+    state.playerHp = clamp(state.playerHp + 15, 0, state.playerMaxHp);
+    addCrossLog('Print(\'Optimization\'). Восстановлено 15 HP.', 'player');
+  } else if (spell === 'rewrite') {
+    pythonState.nextAttackDoubled = true;
+    addCrossLog('Print(\'Rewrite\'). Следующая атака нанесёт двойной урон!', 'player');
+  } else if (spell === 'codebreak') {
+    addCrossLog('Print(\'Code break\'). Лже-Python пропускает ход!', 'player');
+    updatePythonUI();
+    if (pythonState.hp <= 0) { endPythonBattle('victory'); return; }
+    if (state.playerHp <= 0) { endPythonBattle('defeat'); return; }
+    pythonState.playerTurn = true; setCrossActionsEnabled(true); return;
+  } else if (spell === 'systemexit') {
+    pythonState.hp = clamp(pythonState.hp - 250000000, 0, pythonState.maxHp);
+    addCrossLog('Print(\'SystemExit\'). Нанесено 250000000 урона!', 'player');
+    shakeElement('crossEnemySection');
+  }
+  updatePythonUI();
+  if (pythonState.hp <= 0) { endPythonBattle('victory'); return; }
+  if (state.playerHp <= 0) { endPythonBattle('defeat'); return; }
+  setTimeout(pythonEnemyTurn, 1200);
+}
+
+function pythonEnemyTurn() {
+  if (pythonState.battleOver) return;
+  pythonState.turnCount++;
+  const phase = ((pythonState.turnCount - 1) % 3) + 1;
+  if (phase === 1) {
+    const damage = pythonState.baseDamage;
+    addCrossLog(`Лже-Python наносит удар силой ${damage}!`, 'enemy');
+    if (pythonState.playerReflect) {
+      pythonState.playerReflect = false;
+      pythonState.hp = clamp(pythonState.hp - damage, 0, pythonState.maxHp);
+      addCrossLog(`Атака отражена! Лже-Python получает ${damage} урона!`, 'system');
+      shakeElement('crossEnemySection');
+    } else if (pythonState.playerFullReflect) {
+      pythonState.playerFullReflect = false;
+      pythonState.hp = clamp(pythonState.hp - damage, 0, pythonState.maxHp);
+      addCrossLog(`Улучшенная защита! Лже-Python получает ${damage} урона!`, 'system');
+      shakeElement('crossEnemySection');
+    } else {
+      if (pythonState.playerProtection) { const reduced = Math.floor(damage * 0.7); pythonState.playerProtection = false; state.playerHp = clamp(state.playerHp - reduced, 0, state.playerMaxHp); addCrossLog(`Защита сработала! Ты получаешь ${reduced} урона.`, 'system'); }
+      else { state.playerHp = clamp(state.playerHp - damage, 0, state.playerMaxHp); addCrossLog(`Ты получаешь ${damage} урона.`, 'enemy'); }
+      flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+    }
+    pythonState.baseDamage = pythonState.baseDamage * pythonState.baseDamage;
+  } else if (phase === 2) {
+    if (pythonState.playerProtection || pythonState.playerFullReflect) {
+      if (state.playerVibe >= 50) { state.playerVibe -= 50; addCrossLog('Лже-Python поглощает 50 Вайбкодинга, но защита остаётся!', 'enemy'); }
+      else { pythonState.playerProtection = false; pythonState.playerFullReflect = false; addCrossLog('Лже-Python блокирует твою защиту!', 'enemy'); }
+    } else { addCrossLog('Лже-Python сканирует твои защиты... Ничего не найдено.', 'enemy'); }
+  } else if (phase === 3) {
+    const drained = state.playerVibe; state.playerVibe = 0;
+    addCrossLog(`Лже-Python высасывает ${drained} Вайбкодинга!`, 'enemy');
+  }
+  pythonState.playerProtection = false;
+  updatePythonUI();
+  if (pythonState.hp <= 0) { endPythonBattle('victory'); return; }
+  if (state.playerHp <= 0) { endPythonBattle('defeat'); return; }
+  pythonState.playerTurn = true; setCrossActionsEnabled(true);
+}
+
+function endPythonBattle(result) {
+  pythonState.battleOver = true; setCrossActionsEnabled(false);
+  document.getElementById('crossEnemySection').classList.add('hidden-section');
+  document.getElementById('crossPlayerSection').classList.add('hidden-section');
+  document.getElementById('crossBattleLog').classList.add('hidden-section');
+  const overlay = document.getElementById('crossEndOverlay');
+  const endText = document.getElementById('crossEndText');
+  setTimeout(() => {
+    overlay.classList.add('visible');
+    if (result === 'victory') {
+      state.pythonDefeated = true; state.playerMaxHp = 200; state.playerHp = 200;
+      state.vibeGainBonus += 5; state.codebreakUnlocked = true; updateTooltips();
+      typeText('А ты хитрее чем я думал...', endText, () => {
+        setTimeout(() => {
+          endText.innerHTML = '';
+          typeText('Я признаю поражение...', endText, () => {
+            setTimeout(() => {
+              overlay.classList.remove('visible'); endText.innerHTML = '';
+              document.getElementById('crossBattleOverlay').classList.remove('visible');
+              document.getElementById('crossEnemyVisual').innerHTML = '';
+              currentBossBattle = null;
+              const notif = document.createElement('div'); notif.className = 'atk-up-notification';
+              notif.innerHTML = `🐍 Лже-Python побеждён!<br><span style="font-size:14px;color:#ccc;">Макс HP: 200<br>Прирост Вайбкодинга: +5<br>Новое заклинание: Code break</span>`;
+              document.body.appendChild(notif); setTimeout(() => notif.remove(), 3500);
+            }, 2000);
+          });
+        }, 1500);
+      });
+    } else {
+      typeText('Сгинь, как и другие...', endText, () => {
+        setTimeout(() => {
+          overlay.classList.remove('visible'); endText.innerHTML = '';
+          document.getElementById('crossBattleOverlay').classList.remove('visible');
+          document.getElementById('crossEnemyVisual').innerHTML = '';
+          state.playerHp = state.playerMaxHp; state.playerVibe = 30;
+          setTimeout(() => startPythonBattle(), 300);
+        }, 2000);
+      });
+    }
+  }, 800);
+}
+
+const unityState = {
+  hp: 12, maxHp: 12, turnCount: 0, goodbyeThreat: false,
+  playerProtection: false, playerFullReflect: false, playerReflect: false,
+  nextAttackDoubled: false, playerTurn: true, battleOver: false
+};
+
+function startUnityBattle() {
+  unityState.hp = 12; unityState.turnCount = 0; unityState.goodbyeThreat = false;
+  unityState.playerProtection = false; unityState.playerFullReflect = false;
+  unityState.playerReflect = false; unityState.nextAttackDoubled = false;
+  unityState.playerTurn = true; unityState.battleOver = false;
+  document.getElementById('crossEnemyName').textContent = 'ЛЖЕ-UNITY';
+  document.getElementById('crossEnemyVisual').innerHTML = `<div class="unity-logo" id="unityLogo"><div class="unity-cube"><div class="unity-cube-face top"></div><div class="unity-cube-face left"></div><div class="unity-cube-face right"></div></div></div>`;
+  document.getElementById('crossBattleLog').innerHTML = '';
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  document.getElementById('crossEnemySection').classList.remove('hidden-section');
+  document.getElementById('crossPlayerSection').classList.remove('hidden-section');
+  document.getElementById('crossBattleLog').classList.remove('hidden-section');
+  document.getElementById('crossEndOverlay').classList.remove('visible');
+  document.getElementById('crossEndText').innerHTML = '';
+  updateUnityUI(); updateTooltips();
+  document.getElementById('crossBattleOverlay').classList.add('visible');
+  addCrossLog('Лже-Unity появился! Его кубы мерцают...', 'system');
+  setCrossActionsEnabled(true);
+}
+
+function updateUnityUI() {
+  document.getElementById('crossPlayerHpText').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+  document.getElementById('crossPlayerHpFill').style.width = `${(state.playerHp / state.playerMaxHp) * 100}%`;
+  document.getElementById('crossPlayerVibeText').textContent = `${state.playerVibe} / ${state.playerMaxVibe}`;
+  document.getElementById('crossPlayerVibeFill').style.width = `${(state.playerVibe / state.playerMaxVibe) * 100}%`;
+  document.getElementById('crossEnemyHpText').textContent = `${unityState.hp} / ${unityState.maxHp}`;
+  document.getElementById('crossEnemyHpFill').style.width = `${(unityState.hp / unityState.maxHp) * 100}%`;
+}
+
+function applyDamageToUnity(rawDamage) { return Math.min(rawDamage, 1); }
+
+function executeUnityPlayerAction(action) {
+  unityState.playerTurn = false; setCrossActionsEnabled(false);
+  if (action === 'attack') {
+    let dmg = getAttackDamage();
+    if (unityState.nextAttackDoubled) { dmg *= 2; unityState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    dmg = applyDamageToUnity(dmg);
+    unityState.hp = clamp(unityState.hp - dmg, 0, unityState.maxHp);
+    state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_ATTACK_VIBE), 0, state.playerMaxVibe);
+    addCrossLog(`Print("Attack"). Нанесено ${dmg} урона (лимит!). +${getVibeGain(BASE_ATTACK_VIBE)} Вайбкодинга.`, 'player');
+    shakeElement('crossEnemySection');
+  } else if (action === 'protection') {
+    if (state.protectionDisabled) {
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog(`Print("Protection") отключено! +${getVibeGain(BASE_PROTECTION_VIBE)} Вайбкодинга.`, 'player');
+    } else if (state.crossDefeated) {
+      unityState.playerFullReflect = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog('Улучшенная защита активирована!', 'player');
+    } else {
+      unityState.playerProtection = true;
+      state.playerVibe = clamp(state.playerVibe + getVibeGain(BASE_PROTECTION_VIBE), 0, state.playerMaxVibe);
+      addCrossLog('Защита активирована.', 'player');
+    }
+  } else if (action === 'mercy') { addCrossLog('Ты молишь о пощаде... Лже-Unity безразличен.', 'system'); }
+  updateUnityUI();
+  if (unityState.hp <= 0) { endUnityBattle('victory'); return; }
+  if (state.playerHp <= 0) { endUnityBattle('defeat'); return; }
+  setTimeout(unityEnemyTurn, 1200);
+}
+
+function executeUnitySpell(spell) {
+  const cost = getSpellCost(spell);
+  if (state.playerVibe < cost) return;
+  unityState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  if (spell === 'codeball') {
+    let dmg = getCodeballDamage();
+    if (unityState.nextAttackDoubled) { dmg *= 2; unityState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
+    dmg = applyDamageToUnity(dmg);
+    unityState.hp = clamp(unityState.hp - dmg, 0, unityState.maxHp);
+    addCrossLog(`Print('Code ball'). Нанесено ${dmg} урона (лимит!).`, 'player');
+    shakeElement('crossEnemySection');
+  } else if (spell === 'optimization') {
+    state.playerHp = clamp(state.playerHp + 15, 0, state.playerMaxHp);
+    addCrossLog('Print(\'Optimization\'). Восстановлено 15 HP.', 'player');
+  } else if (spell === 'rewrite') {
+    unityState.nextAttackDoubled = true;
+    addCrossLog('Print(\'Rewrite\'). Следующая атака нанесёт двойной урон!', 'player');
+  } else if (spell === 'codebreak') {
+    addCrossLog('Print(\'Code break\'). Лже-Unity пропускает ход!', 'player');
+    updateUnityUI();
+    if (unityState.hp <= 0) { endUnityBattle('victory'); return; }
+    if (state.playerHp <= 0) { endUnityBattle('defeat'); return; }
+    unityState.playerTurn = true; setCrossActionsEnabled(true); return;
+  } else if (spell === 'systemexit') {
+    let dmg = applyDamageToUnity(250000000);
+    unityState.hp = clamp(unityState.hp - dmg, 0, unityState.maxHp);
+    addCrossLog(`Print('SystemExit'). Нанесено ${dmg} урона (лимит!).`, 'player');
+    shakeElement('crossEnemySection');
+  }
+  updateUnityUI();
+  if (unityState.hp <= 0) { endUnityBattle('victory'); return; }
+  if (state.playerHp <= 0) { endUnityBattle('defeat'); return; }
+  setTimeout(unityEnemyTurn, 1200);
+}
+
+function unityEnemyTurn() {
+  if (unityState.battleOver) return;
+  unityState.turnCount++;
+  const phase = ((unityState.turnCount - 1) % 2) + 1;
+  const unityLogo = document.getElementById('unityLogo');
+  if (unityState.goodbyeThreat) {
+    if (unityLogo) unityLogo.classList.remove('blinking');
+    unityState.goodbyeThreat = false;
+    addCrossLog('Лже-Unity использует GOODBUE!!!', 'enemy');
+    if (unityState.playerReflect) { unityState.playerReflect = false; addCrossLog(`Атака отражена...`, 'system'); }
+    else if (unityState.playerFullReflect) { unityState.playerFullReflect = false; addCrossLog(`Улучшенная защита...`, 'system'); }
+    state.playerHp = 0;
+    addCrossLog(`Ты получаешь 999999999999 урона...`, 'enemy');
+    flashElement('crossPlayerSection'); shakeElement('crossPlayerSection');
+    updateUnityUI();
+    if (state.playerHp <= 0) { endUnityBattle('defeat'); return; }
+    unityState.playerTurn = true; setCrossActionsEnabled(true); return;
+  }
+  if (phase === 1) {
+    state.protectionDisabled = true; unityState.playerProtection = false; unityState.playerFullReflect = false;
+    addCrossLog('Лже-Unity отключает Print("Protection") до конца боя!', 'enemy');
+    updateTooltips(); shakeElement('crossPlayerSection');
+  } else if (phase === 2) {
+    const before = state.playerVibe;
+    state.playerVibe = clamp(state.playerVibe + 30, 0, state.playerMaxVibe);
+    const gained = state.playerVibe - before;
+    addCrossLog(`Лже-Unity восстанавливает тебе ${gained} Вайбкодинга.`, 'enemy');
+    if (state.playerVibe >= state.playerMaxVibe) {
+      unityState.goodbyeThreat = true;
+      addCrossLog('Лже-Unity заряжает GOODBUE!!!', 'system');
+      if (unityLogo) unityLogo.classList.add('blinking');
+    }
+  }
+  unityState.playerProtection = false;
+  updateUnityUI();
+  if (unityState.hp <= 0) { endUnityBattle('victory'); return; }
+  if (state.playerHp <= 0) { endUnityBattle('defeat'); return; }
+  unityState.playerTurn = true; setCrossActionsEnabled(true);
+}
+
+function endUnityBattle(result) {
+  unityState.battleOver = true; setCrossActionsEnabled(false);
+  const unityLogo = document.getElementById('unityLogo');
+  if (unityLogo) { unityLogo.classList.remove('blinking'); if (result === 'victory') unityLogo.classList.add('defeated'); }
+  document.getElementById('crossEnemySection').classList.add('hidden-section');
+  document.getElementById('crossPlayerSection').classList.add('hidden-section');
+  document.getElementById('crossBattleLog').classList.add('hidden-section');
+  const overlay = document.getElementById('crossEndOverlay');
+  const endText = document.getElementById('crossEndText');
+  setTimeout(() => {
+    overlay.classList.add('visible');
+    if (result === 'victory') {
+      state.unityDefeated = true; state.playerMaxVibe = 200; state.systemExitUnlocked = true; updateTooltips();
+      typeText('Я не справился...', endText, () => {
+        setTimeout(() => {
+          endText.innerHTML = '';
+          typeText('Но против неё ты не выстоишь...', endText, () => {
+            setTimeout(() => {
+              overlay.classList.remove('visible'); endText.innerHTML = '';
+              document.getElementById('crossBattleOverlay').classList.remove('visible');
+              document.getElementById('crossEnemyVisual').innerHTML = '';
+              currentBossBattle = null; state.protectionDisabled = false; updateTooltips();
+              const notif = document.createElement('div'); notif.className = 'atk-up-notification';
+              notif.innerHTML = `🎮 Лже-Unity побеждён!<br><span style="font-size:14px;color:#ccc;">Макс Вайбкодинг: 200<br>Новое заклинание: SystemExit</span>`;
+              document.body.appendChild(notif); setTimeout(() => notif.remove(), 3500);
+            }, 2000);
+          });
+        }, 1500);
+      });
+    } else {
+      typeText('Прощай...', endText, () => {
+        setTimeout(() => {
+          overlay.classList.remove('visible'); endText.innerHTML = '';
+          document.getElementById('crossBattleOverlay').classList.remove('visible');
+          document.getElementById('crossEnemyVisual').innerHTML = '';
+          state.playerHp = state.playerMaxHp; state.playerVibe = 30; state.protectionDisabled = false;
+          setTimeout(() => startUnityBattle(), 300);
+        }, 2000);
+      });
+    }
+  }, 800);
+}
+</script>
+
+</body>
+</html>
