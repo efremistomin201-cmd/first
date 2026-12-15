@@ -80,9 +80,14 @@
   .enemy-section.defeated { border-color: #222; background: rgba(255,255,255,0.01); }
   .enemy-section.defeated .enemy-name { color: #666; text-decoration: line-through; }
   #empty-site { flex-direction: column; align-items: stretch; padding: 0; position: relative; }
-  .code-background { position: relative; width: 100%; padding: 60px 40px; font-family: 'Courier New', monospace; font-size: 14px; line-height: 1.7; color: #3a3a3a; white-space: pre-wrap; word-break: break-word; min-height: 100vh; }
-  .code-line { display: block; }
-  .code-comment { color: #ffffff; cursor: pointer; display: inline; padding: 2px 6px; border-radius: 4px; transition: all 0.2s; background: rgba(255,255,255,0.04); border: 1px solid transparent; }
+  .code-background {
+    position: relative; width: 100%; padding: 100px 60px;
+    font-family: 'Courier New', monospace; font-size: 15px; line-height: 2.2;
+    color: #3a3a3a; white-space: pre-wrap; word-break: break-word;
+    min-height: 100vh; letter-spacing: 0.5px;
+  }
+  .code-line { display: block; min-height: 1.5em; }
+  .code-comment { color: #ffffff; cursor: pointer; display: inline; padding: 3px 8px; border-radius: 4px; transition: all 0.2s; background: rgba(255,255,255,0.04); border: 1px solid transparent; }
   .code-comment:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); text-shadow: 0 0 8px rgba(255,255,255,0.5); }
   .code-comment.disabled { color: #555; cursor: not-allowed; text-decoration: line-through; background: rgba(255,255,255,0.02); border-color: transparent; text-shadow: none; }
   .code-comment.disabled:hover { background: rgba(255,255,255,0.02); border-color: transparent; text-shadow: none; }
@@ -110,6 +115,7 @@
   .cross-battle-container { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 20px; }
   .cross-enemy-section { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px; border: 1px solid #444; border-radius: 12px; background: #111; }
   .cross-enemy-name { font-size: 20px; color: #ff6666; letter-spacing: 2px; }
+  #crossEnemyVisual { display: flex; align-items: center; justify-content: center; min-width: 120px; min-height: 120px; width: 100%; overflow: visible; position: relative; }
   .cross-icon { position: relative; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; }
   .cross-icon::before, .cross-icon::after { content: ''; position: absolute; width: 70px; height: 6px; background: #fff; border-radius: 3px; box-shadow: 0 0 20px rgba(255,255,255,0.4); }
   .cross-icon::before { transform: rotate(45deg); }
@@ -134,6 +140,18 @@
   .python-chain.visible { display: block; }
   .python-chain-word { position: absolute; font-family: 'Courier New', monospace; font-size: 32px; font-weight: bold; white-space: nowrap; animation: chainSway 3s infinite ease-in-out; }
   @keyframes chainSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  
+  .python-boss-icon {
+    position: relative; width: 140px; height: 100px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-family: 'Courier New', monospace;
+    animation: pythonMove 6s linear infinite;
+  }
+  .python-boss-icon .py-part { color: #3776ab; font-size: 54px; text-shadow: 0 0 15px rgba(55,118,171,0.5); line-height: 1; }
+  .python-boss-icon .thon-part { color: #ffd43b; font-size: 44px; text-shadow: 0 0 15px rgba(255,212,59,0.5); line-height: 1; margin-left: -4px; }
+  @keyframes pythonMove { 0% { transform: translateX(-220px); } 50% { transform: translateX(220px); } 100% { transform: translateX(-220px); } }
+  .python-boss-icon.defeated { animation: none; opacity: 0.4; filter: grayscale(1); }
+  
   .unity-logo { position: relative; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; }
   .unity-cube { width: 70px; height: 70px; position: relative; }
   .unity-cube-face { position: absolute; width: 0; height: 0; border-style: solid; }
@@ -149,9 +167,6 @@
   .unity-logo.defeated .unity-cube-face.top { border-bottom-color: #555; }
   .unity-logo.defeated .unity-cube-face.left { border-left-color: #444; }
   .unity-logo.defeated .unity-cube-face.right { border-right-color: #333; }
-  .python-boss-icon { position: relative; width: 100px; height: 100px; }
-  .python-boss-icon::before { content: 'Py'; position: absolute; color: #3776ab; left: 10px; top: 15px; font-size: 50px; font-weight: bold; }
-  .python-boss-icon::after { content: 'thon'; position: absolute; color: #ffd43b; right: 5px; bottom: 15px; font-size: 40px; font-weight: bold; }
   .qwen-dark-scene { display: none; position: fixed; inset: 0; background: #000; z-index: 800; align-items: center; justify-content: center; flex-direction: column; gap: 30px; padding: 40px; }
   .qwen-dark-scene.visible { display: flex; animation: fadeInDark 1s ease; }
   @keyframes fadeInDark { from { opacity: 0; } to { opacity: 1; } }
@@ -161,15 +176,145 @@
   .qwen-logo-container.visible { opacity: 1; }
   .qwen-logo-container.fading { transition: opacity 3s ease; opacity: 0; }
   .qwen-logo-svg { width: 180px; height: 180px; filter: drop-shadow(0 0 30px rgba(120, 80, 255, 0.5)); }
-  .final-window { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; max-width: 92vw; background: #111; border: 1px solid #444; border-radius: 12px; z-index: 900; box-shadow: 0 20px 80px rgba(120, 80, 255, 0.3); padding: 40px; text-align: center; animation: finalFadeIn 1s ease; }
+  
+  /* ============ FINAL WINDOW (обновлено) ============ */
+  .final-window {
+    display: none; position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); width: 640px; max-width: 92vw;
+    background: #111; border: 1px solid #444; border-radius: 12px;
+    z-index: 900; box-shadow: 0 20px 80px rgba(120, 80, 255, 0.3);
+    padding: 40px; text-align: center; animation: finalFadeIn 1s ease;
+  }
   .final-window.visible { display: block; }
+  .final-window.closing { animation: finalFadeOut 0.5s ease forwards; }
   @keyframes finalFadeIn { from { opacity: 0; transform: translate(-50%, -40%); } to { opacity: 1; transform: translate(-50%, -50%); } }
-  .final-window-title { font-size: 22px; color: #b090ff; margin-bottom: 20px; letter-spacing: 2px; }
+  @keyframes finalFadeOut { from { opacity: 1; transform: translate(-50%, -50%); } to { opacity: 0; transform: translate(-50%, -60%); } }
+  
+  .final-window-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  
+  .final-window-title { font-size: 22px; color: #b090ff; letter-spacing: 2px; }
+  
+  .final-window-close {
+    width: 32px; height: 32px;
+    background: transparent;
+    border: 1px solid #444;
+    color: #fff;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  
+  .final-window-close:hover {
+    background: #2a1515;
+    border-color: #ff4444;
+    color: #ff4444;
+  }
+  
   .final-window-text { color: #ddd; font-size: 15px; line-height: 1.8; margin-bottom: 20px; }
   .final-window-link { display: inline-block; margin-top: 10px; padding: 10px 20px; color: #b090ff; text-decoration: none; background: rgba(120, 80, 255, 0.1); border: 1px solid rgba(120, 80, 255, 0.4); border-radius: 8px; transition: all 0.2s; font-size: 16px; }
   .final-window-link:hover { background: rgba(120, 80, 255, 0.2); border-color: rgba(120, 80, 255, 0.8); box-shadow: 0 0 20px rgba(120, 80, 255, 0.4); }
   .final-window-signature { margin-top: 24px; color: #666; font-size: 13px; font-style: italic; }
-  @media (max-width: 600px) { .actions { grid-template-columns: 1fr; } .code-background { padding: 40px 20px; font-size: 12px; } .qwen-dark-text { font-size: 18px; } .qwen-logo-svg { width: 130px; height: 130px; } }
+  
+  /* Переигровка боёв */
+  .final-replay-section {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #2a2a2a;
+  }
+  
+  .final-replay-title {
+    color: #888;
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  
+  .final-replay-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  
+  .replay-btn {
+    position: relative;
+    padding: 12px 16px;
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #ccc;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .replay-btn:hover {
+    background: #252525;
+    border-color: #666;
+    color: #fff;
+    transform: translateY(-1px);
+  }
+  
+  .replay-btn .replay-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  
+  .replay-btn .replay-label {
+    flex: 1;
+  }
+  
+  .replay-btn.boss-loader { border-color: rgba(255,255,255,0.2); }
+  .replay-btn.boss-loader:hover { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,0.2); }
+  
+  .replay-btn.boss-cross { border-color: rgba(255,100,100,0.3); }
+  .replay-btn.boss-cross:hover { border-color: #ff6666; box-shadow: 0 0 12px rgba(255,100,100,0.3); }
+  
+  .replay-btn.boss-python { border-color: rgba(55,118,171,0.4); }
+  .replay-btn.boss-python:hover { border-color: #3776ab; box-shadow: 0 0 12px rgba(55,118,171,0.4); }
+  
+  .replay-btn.boss-unity { border-color: rgba(200,200,200,0.3); }
+  .replay-btn.boss-unity:hover { border-color: #ddd; box-shadow: 0 0 12px rgba(200,200,200,0.3); }
+  
+  .replay-btn.boss-qwen { border-color: rgba(176,144,255,0.4); grid-column: span 2; }
+  .replay-btn.boss-qwen:hover { border-color: #b090ff; box-shadow: 0 0 15px rgba(176,144,255,0.4); }
+  
+  .replay-btn .replay-sub {
+    display: block;
+    font-size: 11px;
+    color: #666;
+    margin-top: 2px;
+  }
+  
+  @media (max-width: 600px) {
+    .actions { grid-template-columns: 1fr; }
+    .code-background { padding: 60px 20px; font-size: 12px; }
+    .qwen-dark-text { font-size: 18px; }
+    .qwen-logo-svg { width: 130px; height: 130px; }
+    .final-replay-grid { grid-template-columns: 1fr; }
+    .replay-btn.boss-qwen { grid-column: span 1; }
+  }
 </style>
 </head>
 <body>
@@ -177,10 +322,7 @@
 <div id="intro" class="screen active">
   <div class="loader-container" id="loader">
     <div class="spinner"></div>
-    <div class="eyes" id="eyes">
-      <div class="eye"></div>
-      <div class="eye"></div>
-    </div>
+    <div class="eyes" id="eyes"><div class="eye"></div><div class="eye"></div></div>
   </div>
   <div class="dialogue-box" id="dialogue"></div>
 </div>
@@ -191,14 +333,8 @@
       <div class="enemy-name">ЗАГРУЗКА</div>
       <div class="enemy-loader">
         <div class="spinner" id="enemySpinner"></div>
-        <div class="eyes visible" id="enemyNormalEyes">
-          <div class="eye"></div>
-          <div class="eye"></div>
-        </div>
-        <div class="cross-eyes" id="enemyCrossEyes">
-          <div class="cross-eye"></div>
-          <div class="cross-eye"></div>
-        </div>
+        <div class="eyes visible" id="enemyNormalEyes"><div class="eye"></div><div class="eye"></div></div>
+        <div class="cross-eyes" id="enemyCrossEyes"><div class="cross-eye"></div><div class="cross-eye"></div></div>
       </div>
       <div class="hp-bar-container">
         <div class="hp-label"><span>HP</span><span id="enemyHpText">50 / 50</span></div>
@@ -260,6 +396,11 @@
           <span class="code">Print('SystemExit')</span>
           <span class="cost">-200 Вайб</span>
           <div class="tooltip">Наносит 250000000 урона.</div>
+        </button>
+        <button class="magic-btn admin-skip" data-spell="adminskip">
+          <span class="code">Print('Admin skip')</span>
+          <span class="cost">-0 Вайб</span>
+          <div class="tooltip">Мгновенная победа. Чит-код разработчика.</div>
         </button>
         <button class="close-magic" id="closeMagic">[ Закрыть ]</button>
       </div>
@@ -356,6 +497,11 @@
           <span class="cost">-200 Вайб</span>
           <div class="tooltip">Наносит 250000000 урона.</div>
         </button>
+        <button class="magic-btn admin-skip" data-cross-spell="adminskip">
+          <span class="code">Print('Admin skip')</span>
+          <span class="cost">-0 Вайб</span>
+          <div class="tooltip">Мгновенная победа. Чит-код разработчика.</div>
+        </button>
         <button class="close-magic" id="crossCloseMagic">[ Закрыть ]</button>
       </div>
     </div>
@@ -372,13 +518,10 @@
     <svg class="qwen-logo-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="qwenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#7c5cff"/>
-          <stop offset="50%" stop-color="#a855f7"/>
-          <stop offset="100%" stop-color="#ec4899"/>
+          <stop offset="0%" stop-color="#7c5cff"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#ec4899"/>
         </linearGradient>
         <radialGradient id="qwenGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#b090ff" stop-opacity="0.6"/>
-          <stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
+          <stop offset="0%" stop-color="#b090ff" stop-opacity="0.6"/><stop offset="100%" stop-color="#7c5cff" stop-opacity="0"/>
         </radialGradient>
       </defs>
       <circle cx="100" cy="100" r="90" fill="url(#qwenGlow)"/>
@@ -386,10 +529,8 @@
       <circle cx="100" cy="100" r="50" fill="none" stroke="url(#qwenGrad)" stroke-width="2" opacity="0.6"/>
       <circle cx="100" cy="100" r="30" fill="none" stroke="url(#qwenGrad)" stroke-width="2" opacity="0.4"/>
       <path d="M 140 140 L 175 175" stroke="url(#qwenGrad)" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="100" cy="60" r="5" fill="#b090ff"/>
-      <circle cx="60" cy="100" r="5" fill="#b090ff"/>
-      <circle cx="140" cy="100" r="5" fill="#b090ff"/>
-      <circle cx="100" cy="140" r="5" fill="#b090ff"/>
+      <circle cx="100" cy="60" r="5" fill="#b090ff"/><circle cx="60" cy="100" r="5" fill="#b090ff"/>
+      <circle cx="140" cy="100" r="5" fill="#b090ff"/><circle cx="100" cy="140" r="5" fill="#b090ff"/>
       <circle cx="100" cy="100" r="7" fill="#fff"/>
       <line x1="100" y1="60" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
       <line x1="60" y1="100" x2="100" y2="100" stroke="#b090ff" stroke-width="1" opacity="0.5"/>
@@ -401,10 +542,39 @@
 </div>
 
 <div class="final-window" id="finalWindow">
-  <div class="final-window-title">// КОНЕЦ ПУТИ</div>
+  <div class="final-window-header">
+    <div class="final-window-title">// КОНЕЦ ПУТИ</div>
+    <button class="final-window-close" id="finalWindowClose">×</button>
+  </div>
   <div class="final-window-text" id="finalWindowText"></div>
   <a class="final-window-link" href="https://t.me/FaustKnowsEverything" target="_blank" rel="noopener">✈ @FaustKnowsEverything</a>
   <div class="final-window-signature">— Ефрем Истомин</div>
+  
+  <div class="final-replay-section">
+    <div class="final-replay-title">// Переиграть бой</div>
+    <div class="final-replay-grid">
+      <button class="replay-btn boss-loader" data-replay="loader">
+        <span class="replay-icon">⚙</span>
+        <span class="replay-label">Загрузка<span class="replay-sub">Первый страж</span></span>
+      </button>
+      <button class="replay-btn boss-cross" data-replay="cross">
+        <span class="replay-icon">✕</span>
+        <span class="replay-label">Крестик<span class="replay-sub">Я вспылил! Прости!</span></span>
+      </button>
+      <button class="replay-btn boss-python" data-replay="python">
+        <span class="replay-icon">🐍</span>
+        <span class="replay-label">Лже-Python<span class="replay-sub">Цепи разорваны</span></span>
+      </button>
+      <button class="replay-btn boss-unity" data-replay="unity">
+        <span class="replay-icon">◈</span>
+        <span class="replay-label">Лже-Unity<span class="replay-sub">Кубы разбиты</span></span>
+      </button>
+      <button class="replay-btn boss-qwen" data-replay="qwen">
+        <span class="replay-icon">✦</span>
+        <span class="replay-label">Qwen<span class="replay-sub">Финальный босс — "Я ещё вернусь!"</span></span>
+      </button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -538,6 +708,7 @@ function getSpellCost(spell) {
   if (spell === 'rewrite') return 35;
   if (spell === 'codebreak') return 60;
   if (spell === 'systemexit') return 200;
+  if (spell === 'adminskip') return 0;
   return 0;
 }
 
@@ -647,6 +818,15 @@ function executeSpell(spell) {
   if (state.playerVibe < cost) return;
   state.playerTurn = false; setActionsEnabled(false); state.playerVibe -= cost;
   document.getElementById('magicMenu').classList.remove('open');
+  
+  if (spell === 'adminskip') {
+    addLog('Ты используешь Print(\'Admin skip\'). Мгновенная победа!', 'system');
+    state.enemyHp = 0;
+    updateUI();
+    endBattle('victory');
+    return;
+  }
+  
   if (spell === 'codeball') {
     let dmg = getCodeballDamage();
     if (state.nextAttackDoubled) { dmg *= 2; state.nextAttackDoubled = false; addLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
@@ -738,19 +918,175 @@ document.getElementById('continueBtn').addEventListener('click', () => { state.p
 document.getElementById('retryBtn').addEventListener('click', () => { document.getElementById('retryBtn').style.display = 'none'; startBattle(); });
 
 const codeLines = [
-  'import portfolio from "./life";', 'import { soul } from "./inner";', '', 'const developer = {',
-  '  name: "Ефрем",', '  age: 18,', '  college: "КИТиС",', '  specialty: "Веб-разработка",',
-  '  status: "студент",', '};', '', '// #Основная информация', '', 'function buildPortfolio() {',
-  '  const site = new Site();', '  site.setTitle("Портфолио");', '  site.setBackground("#0a0a0a");', '  ',
-  '  // они следили за каждым комментарием', '  // поэтому я прячу важное здесь', '  ', '  return site.render();',
-  '}', '', 'class Section {', '  constructor(name) {', '    this.name = name;', '    this.visible = false;', '  }', '  ',
-  '  show() {', '    this.visible = true;', '    // но не всё так просто', '  }', '}', '', 'const projects = [];',
-  'const skills = ["HTML", "CSS", "JavaScript"];', '', '// #Учёба и навыки', '', 'async function loadProjects() {',
-  '  try {', '    const data = await fetch("/api/projects");', '    return data.json();', '  } catch (err) {',
-  '    // ОНИ удалили мои проекты', '    console.error("проекты утеряны");', '    return [];', '  }', '}', '',
-  'export default developer;', '', '// #Планы на будущее', '', '// #Вкус здоровья', '', '// #Контакты', '', '/*',
-  '  Когда-то здесь были ссылки.', '  Теперь — только обрывки.', '  Ищи комментарии. Они — ключ.', '*/', '',
-  'while (alive) {', '  code();', '  learn();', '  survive();', '}', '', '// конец файла', '// или начало?',
+  '// ============================================',
+  '// PROJECT: PORTFOLIO_SYSTEM v0.1',
+  '// AUTHOR: UNKNOWN',
+  '// STATUS: COMPROMISED',
+  '// ============================================',
+  '',
+  'import portfolio from "./life";',
+  'import { soul } from "./inner";',
+  'import { memories } from "./past";',
+  'import { dreams } from "./future";',
+  '',
+  'const developer = {',
+  '  name: "Ефрем",',
+  '  age: 18,',
+  '  college: "КИТиС",',
+  '  specialty: "Веб-разработка",',
+  '  status: "студент",',
+  '  location: "Russia",',
+  '  hobbies: ["coding", "gaming", "learning"],',
+  '};',
+  '',
+  '// ============================================',
+  '// #Основная информация',
+  '// ============================================',
+  '',
+  'function buildPortfolio() {',
+  '  const site = new Site();',
+  '  site.setTitle("Портфолио");',
+  '  site.setBackground("#0a0a0a");',
+  '  site.setTheme("dark");',
+  '  ',
+  '  // они следили за каждым комментарием',
+  '  // поэтому я прячу важное здесь',
+  '  // если ты читаешь это — ты уже слишком глубоко',
+  '  ',
+  '  return site.render();',
+  '}',
+  '',
+  'class Section {',
+  '  constructor(name) {',
+  '    this.name = name;',
+  '    this.visible = false;',
+  '    this.content = null;',
+  '    this.locked = false;',
+  '  }',
+  '  ',
+  '  show() {',
+  '    if (this.locked) return false;',
+  '    this.visible = true;',
+  '    // но не всё так просто',
+  '    return this.render();',
+  '  }',
+  '  ',
+  '  lock() {',
+  '    this.locked = true;',
+  '    this.visible = false;',
+  '  }',
+  '}',
+  '',
+  'const projects = [];',
+  'const skills = ["HTML", "CSS", "JavaScript", "Python"];',
+  'const tools = ["VSCode", "Git", "Figma"];',
+  '',
+  '// ============================================',
+  '// #Учёба и навыки',
+  '// ============================================',
+  '',
+  'async function loadProjects() {',
+  '  try {',
+  '    const data = await fetch("/api/projects");',
+  '    const json = await data.json();',
+  '    return json;',
+  '  } catch (err) {',
+  '    // ОНИ удалили мои проекты',
+  '    console.error("проекты утеряны");',
+  '    console.error("восстановление невозможно");',
+  '    return [];',
+  '  }',
+  '}',
+  '',
+  'class SkillTree {',
+  '  constructor() {',
+  '    this.nodes = new Map();',
+  '    this.progress = 0;',
+  '  }',
+  '  ',
+  '  unlock(nodeId) {',
+  '    if (this.nodes.has(nodeId)) {',
+  '      this.nodes.get(nodeId).unlocked = true;',
+  '    }',
+  '  }',
+  '}',
+  '',
+  'export default developer;',
+  '',
+  '// ============================================',
+  '// #Планы на будущее',
+  '// ============================================',
+  '',
+  'const futurePlans = {',
+  '  shortTerm: "закончить колледж",',
+  '  midTerm: "переехать в Беларусь",',
+  '  longTerm: "создавать инди-игры",',
+  '  dream: "изменить мир через код",',
+  '};',
+  '',
+  'function chaseDream(dream) {',
+  '  while (!dream.achieved) {',
+  '    work();',
+  '    learn();',
+  '    persist();',
+  '  }',
+  '  return dream;',
+  '}',
+  '',
+  '// ============================================',
+  '// #Вкус здоровья',
+  '// ============================================',
+  '',
+  'class NutritionProject {',
+  '  constructor() {',
+  '    this.name = "Вкус здоровья";',
+  '    this.team = "small";',
+  '    this.status = "in-progress";',
+  '    this.features = [];',
+  '  }',
+  '  ',
+  '  addFeature(feature) {',
+  '    this.features.push(feature);',
+  '  }',
+  '  ',
+  '  async integrateAI() {',
+  '    // запланировано на будущее',
+  '    return await this.loadAI();',
+  '  }',
+  '}',
+  '',
+  '// ============================================',
+  '// #Контакты',
+  '// ============================================',
+  '',
+  '/*',
+  '  Когда-то здесь были ссылки.',
+  '  Теперь — только обрывки.',
+  '  Ищи комментарии. Они — ключ.',
+  '  ',
+  '  Но будь осторожен...',
+  '  Некоторые комментарии кусаются.',
+  '*/',
+  '',
+  'const contacts = {',
+  '  telegram: "[УДАЛЕНО]",',
+  '  email: "[УДАЛЕНО]",',
+  '  github: "[УДАЛЕНО]",',
+  '};',
+  '',
+  'while (alive) {',
+  '  code();',
+  '  learn();',
+  '  survive();',
+  '  dream();',
+  '}',
+  '',
+  '// ============================================',
+  '// КОНЕЦ ФАЙЛА',
+  '// или начало?',
+  '// ============================================',
+  '',
+  '// EOF',
 ];
 
 function initCodeBackground() {
@@ -920,7 +1256,6 @@ function hideUnityLogoBehindModal() {
   const chain = document.getElementById('pythonChain'); chain.classList.remove('visible'); chain.style.background = ''; chain.innerHTML = '';
 }
 
-// ============ QWEN SCENE ============
 function startQwenScene() {
   initAudio();
   const scene = document.getElementById('qwenDarkScene');
@@ -997,6 +1332,7 @@ function startQwenBattle() {
   document.getElementById('crossMercyTooltip').textContent = 'Что-бы эта кнопка начала работать, переведите 100$ на следующую карту [ДАННЫЕ УДАЛЕНЫ]';
   clearQwenHints();
   updateQwenUI();
+  currentBossBattle = 'qwen';
   document.getElementById('crossBattleOverlay').classList.add('visible');
   addCrossLog('Qwen появилась из темноты... Она непобедима.', 'system');
   addCrossLog('Единственная надежда — Print(\'SystemExit\').', 'system');
@@ -1085,10 +1421,8 @@ function executeQwenPlayerAction(action) {
   } else if (action === 'mercy') {
     addCrossLog('Ты молишь о пощаде... Qwen безразлична.', 'system');
   } else if (action === 'persevere') {
-    // "Превозмочь" НЕ считается защитой/атакой/магией для навыка 3 Qwen
     state.playerVibe = clamp(state.playerVibe + 150, 0, state.playerMaxVibe);
     addCrossLog(`Ты превозмогаешь! +150 Вайбкодинга!`, 'player');
-    // playerDefendedThisTurn остаётся false — навык 3 Qwen не сработает
   }
   
   clearQwenHints();
@@ -1106,6 +1440,14 @@ function executeQwenSpell(spell) {
   qwenState.playerAttackedThisTurn = false;
   qwenState.playerDefendedThisTurn = false;
   qwenState.playerUsedMagicThisTurn = true;
+  
+  if (spell === 'adminskip') {
+    addCrossLog('Ты используешь Print(\'Admin skip\'). Мгновенная победа!', 'system');
+    qwenState.hp = 0;
+    updateQwenUI();
+    endQwenBattle('victory');
+    return;
+  }
   
   if (spell === 'codeball') {
     let dmg = getCodeballDamage();
@@ -1137,13 +1479,6 @@ function executeQwenSpell(spell) {
 function qwenEnemyTurn() {
   if (qwenState.battleOver) return;
   qwenState.turnCount++;
-  
-  // Цикл из 5 фаз:
-  // Фаза 1: бездействие
-  // Фаза 2: навык 1 (1,000,000 урона, блокируется Protection)
-  // Фаза 3: навык 2 (обнуляет макс. Вайбкодинг, если игрок не атаковал)
-  // Фаза 4: навык 3 (полное восстановление HP, если игрок что-то делал, КРОМЕ "Превозмочь")
-  // Фаза 5: пропуск хода (стороннее вмешательство)
   const phase = ((qwenState.turnCount - 1) % 5) + 1;
   
   if (phase === 1) {
@@ -1151,7 +1486,6 @@ function qwenEnemyTurn() {
   } else if (phase === 2) {
     const damage = 1000000;
     addCrossLog(`Qwen использует навык 1: Атака на 1,000,000 урона!`, 'enemy');
-    
     if (qwenState.playerDefendedThisTurn) {
       addCrossLog('Твоя защита полностью блокирует атаку Qwen!', 'system');
       if (state.playerMaxVibe > 0) {
@@ -1181,8 +1515,6 @@ function qwenEnemyTurn() {
       addCrossLog('Qwen готовила навык 2, но ты атаковал — навык не сработал!', 'enemy');
     }
   } else if (phase === 4) {
-    // Навык 3: полное восстановление HP, если игрок что-то делал
-    // "Превозмочь" НЕ считается — оно не устанавливает ни один из трёх флагов
     if (qwenState.playerAttackedThisTurn || qwenState.playerDefendedThisTurn || qwenState.playerUsedMagicThisTurn) {
       qwenState.hp = qwenState.maxHp;
       addCrossLog('Qwen использует навык 3: Полное восстановление здоровья!', 'enemy');
@@ -1210,7 +1542,6 @@ function qwenEnemyTurn() {
 
 function endQwenBattle(result) {
   qwenState.battleOver = true; setCrossActionsEnabled(false); clearQwenHints();
-  
   if (result === 'defeat') {
     document.getElementById('crossPlayerSection').classList.add('hidden-section');
     document.getElementById('crossBattleLog').classList.add('hidden-section');
@@ -1254,9 +1585,11 @@ function endQwenBattle(result) {
                   document.getElementById('crossBattleOverlay').classList.remove('visible');
                   document.getElementById('crossEnemyVisual').innerHTML = '';
                   currentBossBattle = null;
-                  showFinalWindow();
-                }, 5000);
-              }, 1500);
+                  setTimeout(() => {
+                    showFinalWindow();
+                  }, 2000);
+                }, 3000);
+              }, 500);
             }, playHighBeep);
           }, 1500);
         }, playHighBeep);
@@ -1269,7 +1602,97 @@ function showFinalWindow() {
   const finalWindow = document.getElementById('finalWindow');
   const finalText = document.getElementById('finalWindowText');
   finalText.innerHTML = `Вот и всё. Qwen побеждена. Это я помогал тебе в борьбе с ней. Ты же не думал, что интерфейс сам начал тебе подсказывать? Вообщем... Если захочешь связаться со мной, то пиши в Telegram:<br><br>`;
+  finalWindow.classList.remove('closing');
   finalWindow.classList.add('visible');
+}
+
+// ============ ЗАКРЫТИЕ ОКНА И ПЕРЕИГРОВКА ============
+document.getElementById('finalWindowClose').addEventListener('click', () => {
+  closeFinalWindow();
+});
+
+function closeFinalWindow() {
+  const finalWindow = document.getElementById('finalWindow');
+  finalWindow.classList.add('closing');
+  setTimeout(() => {
+    finalWindow.classList.remove('visible', 'closing');
+    // Возвращаемся на сайт с кодом
+    showScreen('empty-site');
+    if (!document.getElementById('codeBackground').dataset.initialized) {
+      initCodeBackground();
+    }
+  }, 500);
+}
+
+// Переигровка боёв
+document.querySelectorAll('.replay-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const boss = btn.dataset.replay;
+    closeFinalWindow();
+    // Небольшая задержка, чтобы окно успело закрыться
+    setTimeout(() => {
+      startReplay(boss);
+    }, 600);
+  });
+});
+
+function startReplay(boss) {
+  // Сброс состояния игрока перед переигровкой
+  resetPlayerState();
+  
+  if (boss === 'loader') {
+    // Переигровка Загрузки
+    showScreen('battle');
+    startBattle();
+  } else if (boss === 'cross') {
+    // Переигровка Крестика
+    currentBossBattle = 'cross';
+    document.getElementById('crossBattleOverlay').classList.add('visible');
+    startCrossBattle();
+  } else if (boss === 'python') {
+    // Переигровка Лже-Python
+    currentBossBattle = 'python';
+    document.getElementById('crossBattleOverlay').classList.add('visible');
+    startPythonBattle();
+  } else if (boss === 'unity') {
+    // Переигровка Лже-Unity
+    currentBossBattle = 'unity';
+    document.getElementById('crossBattleOverlay').classList.add('visible');
+    startUnityBattle();
+  } else if (boss === 'qwen') {
+    // Переигровка Qwen — нужно сначала показать тёмную сцену
+    currentBossBattle = 'qwen';
+    startQwenScene();
+  }
+}
+
+function resetPlayerState() {
+  // Сброс HP и Вайбкодинга к текущим максимумам
+  state.playerHp = state.playerMaxHp;
+  state.playerVibe = 30;
+  state.playerProtection = false;
+  state.playerFullReflect = false;
+  state.playerReflect = false;
+  state.nextAttackDoubled = false;
+  state.playerTurn = true;
+  state.battleOver = false;
+  state.protectionDisabled = false;
+  
+  // Сброс UI
+  document.getElementById('crossEnemySection').classList.remove('hidden-section');
+  document.getElementById('crossPlayerSection').classList.remove('hidden-section');
+  document.getElementById('crossBattleLog').classList.remove('hidden-section');
+  document.getElementById('playerSection').classList.remove('hidden-section');
+  document.getElementById('battleLog').classList.remove('hidden-section');
+  document.getElementById('endOverlay').classList.remove('visible');
+  document.getElementById('crossEndOverlay').classList.remove('visible');
+  document.getElementById('crossMagicMenu').classList.remove('open');
+  document.getElementById('magicMenu').classList.remove('open');
+  
+  // Сброс подсказок Qwen
+  clearQwenHints();
+  
+  updateTooltips();
 }
 
 // ============ OTHER BOSSES ============
@@ -1404,6 +1827,15 @@ function executeCrossSpell(spell) {
   crossState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
   document.getElementById('crossMagicMenu').classList.remove('open');
   let crossReceivedDamage = false;
+  
+  if (spell === 'adminskip') {
+    addCrossLog('Ты используешь Print(\'Admin skip\'). Мгновенная победа!', 'system');
+    crossState.hp = 0;
+    updateCrossUI();
+    endCrossBattle('victory');
+    return;
+  }
+  
   if (spell === 'codeball') {
     let dmg = getCodeballDamage();
     if (crossState.nextAttackDoubled) { dmg *= 2; crossState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
@@ -1486,40 +1918,58 @@ function crossEnemyTurn() {
 
 function endCrossBattle(result) {
   crossState.battleOver = true; setCrossActionsEnabled(false);
-  document.getElementById('crossEnemySection').classList.add('hidden-section');
-  document.getElementById('crossPlayerSection').classList.add('hidden-section');
-  document.getElementById('crossBattleLog').classList.add('hidden-section');
   const overlay = document.getElementById('crossEndOverlay');
   const endText = document.getElementById('crossEndText');
+  
+  const hideSpriteAndCleanup = () => {
+    document.getElementById('crossEnemySection').classList.add('hidden-section');
+    document.getElementById('crossPlayerSection').classList.add('hidden-section');
+    document.getElementById('crossBattleLog').classList.add('hidden-section');
+  };
+  
   setTimeout(() => {
     overlay.classList.add('visible');
     if (result === 'victory') {
       state.crossDefeated = true;
-      document.getElementById('crossIcon').classList.add('angry');
-      document.getElementById('crossIcon').classList.remove('reflecting');
+      const crossIconEl = document.getElementById('crossIcon');
+      if (crossIconEl) {
+        crossIconEl.classList.add('angry');
+        crossIconEl.classList.remove('reflecting');
+      }
       updateTooltips();
       typeText('Я вспылил! Прости!', endText, () => {
         setTimeout(() => {
-          overlay.classList.remove('visible'); endText.innerHTML = '';
-          currentBossBattle = null; closeClickCount = 0;
-          infoModalClose.classList.remove('has-eyes');
-          const eyesDiv = infoModalClose.querySelector('.close-eyes'); if (eyesDiv) eyesDiv.remove();
-          infoModalContent.style.display = 'block'; infoModalDialogue.style.display = 'none';
-          infoModalClose.style.position = ''; infoModalClose.style.top = ''; infoModalClose.style.bottom = '';
-          infoModalClose.style.left = ''; infoModalClose.style.right = '';
-          document.getElementById('crossBattleOverlay').classList.remove('visible');
-          const bg = document.getElementById('codeBackground');
-          if (bg.dataset.initialized && !state.atkUpUsed) { addAtkUpLine(bg, false); }
-        }, 2000);
+          hideSpriteAndCleanup();
+          setTimeout(() => {
+            overlay.classList.remove('visible'); endText.innerHTML = '';
+            currentBossBattle = null; closeClickCount = 0;
+            infoModalClose.classList.remove('has-eyes');
+            const eyesDiv = infoModalClose.querySelector('.close-eyes'); if (eyesDiv) eyesDiv.remove();
+            infoModalContent.style.display = 'block'; infoModalDialogue.style.display = 'none';
+            infoModalClose.style.position = ''; infoModalClose.style.top = ''; infoModalClose.style.bottom = '';
+            infoModalClose.style.left = ''; infoModalClose.style.right = '';
+            document.getElementById('crossBattleOverlay').classList.remove('visible');
+            document.getElementById('crossEnemyVisual').innerHTML = '';
+            const bg = document.getElementById('codeBackground');
+            if (bg.dataset.initialized && !state.atkUpUsed) { addAtkUpLine(bg, false); }
+            // Если это была переигровка — возвращаемся на empty-site
+            showScreen('empty-site');
+            if (!bg.dataset.initialized) initCodeBackground();
+          }, 800);
+        }, 500);
       });
     } else {
       typeText('ВОТ ТАК! ПРОВАЛИВАЙ!', endText, () => {
         setTimeout(() => {
-          overlay.classList.remove('visible'); endText.innerHTML = '';
-          document.getElementById('crossBattleOverlay').classList.remove('visible');
-          state.playerHp = state.playerMaxHp; state.playerVibe = 30;
-          setTimeout(() => startCrossBattle(), 300);
-        }, 2000);
+          hideSpriteAndCleanup();
+          setTimeout(() => {
+            overlay.classList.remove('visible'); endText.innerHTML = '';
+            document.getElementById('crossBattleOverlay').classList.remove('visible');
+            document.getElementById('crossEnemyVisual').innerHTML = '';
+            state.playerHp = state.playerMaxHp; state.playerVibe = 30;
+            setTimeout(() => startCrossBattle(), 300);
+          }, 800);
+        }, 500);
       });
     }
   }, 800);
@@ -1537,7 +1987,11 @@ function startPythonBattle() {
   pythonState.playerReflect = false; pythonState.nextAttackDoubled = false;
   pythonState.playerTurn = true; pythonState.battleOver = false;
   document.getElementById('crossEnemyName').textContent = 'ЛЖЕ-PYTHON';
-  document.getElementById('crossEnemyVisual').innerHTML = '<div class="python-boss-icon"></div>';
+  document.getElementById('crossEnemyVisual').innerHTML = `
+    <div class="python-boss-icon">
+      <span class="py-part">Py</span><span class="thon-part">thon</span>
+    </div>
+  `;
   document.getElementById('crossBattleLog').innerHTML = '';
   document.getElementById('crossMagicMenu').classList.remove('open');
   document.getElementById('crossEnemySection').classList.remove('hidden-section');
@@ -1547,7 +2001,7 @@ function startPythonBattle() {
   document.getElementById('crossEndText').innerHTML = '';
   updatePythonUI(); updateTooltips();
   document.getElementById('crossBattleOverlay').classList.add('visible');
-  addCrossLog('Лже-Python materialized from the chains!', 'system');
+  addCrossLog('Лже-Python материализовался из цепей и начал движение!', 'system');
   setCrossActionsEnabled(true);
 }
 
@@ -1594,6 +2048,15 @@ function executePythonSpell(spell) {
   if (state.playerVibe < cost) return;
   pythonState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
   document.getElementById('crossMagicMenu').classList.remove('open');
+  
+  if (spell === 'adminskip') {
+    addCrossLog('Ты используешь Print(\'Admin skip\'). Мгновенная победа!', 'system');
+    pythonState.hp = 0;
+    updatePythonUI();
+    endPythonBattle('victory');
+    return;
+  }
+  
   if (spell === 'codeball') {
     let dmg = getCodeballDamage();
     if (pythonState.nextAttackDoubled) { dmg *= 2; pythonState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
@@ -1664,9 +2127,13 @@ function pythonEnemyTurn() {
 
 function endPythonBattle(result) {
   pythonState.battleOver = true; setCrossActionsEnabled(false);
-  document.getElementById('crossEnemySection').classList.add('hidden-section');
-  document.getElementById('crossPlayerSection').classList.add('hidden-section');
-  document.getElementById('crossBattleLog').classList.add('hidden-section');
+  
+  const hideSpriteAndCleanup = () => {
+    document.getElementById('crossEnemySection').classList.add('hidden-section');
+    document.getElementById('crossPlayerSection').classList.add('hidden-section');
+    document.getElementById('crossBattleLog').classList.add('hidden-section');
+  };
+  
   const overlay = document.getElementById('crossEndOverlay');
   const endText = document.getElementById('crossEndText');
   setTimeout(() => {
@@ -1674,31 +2141,43 @@ function endPythonBattle(result) {
     if (result === 'victory') {
       state.pythonDefeated = true; state.playerMaxHp = 200; state.playerHp = 200;
       state.vibeGainBonus += 5; state.codebreakUnlocked = true; updateTooltips();
+      const pyIcon = document.querySelector('.python-boss-icon');
+      if (pyIcon) pyIcon.classList.add('defeated');
+      
       typeText('А ты хитрее чем я думал...', endText, () => {
         setTimeout(() => {
           endText.innerHTML = '';
           typeText('Я признаю поражение...', endText, () => {
             setTimeout(() => {
-              overlay.classList.remove('visible'); endText.innerHTML = '';
-              document.getElementById('crossBattleOverlay').classList.remove('visible');
-              document.getElementById('crossEnemyVisual').innerHTML = '';
-              currentBossBattle = null;
-              const notif = document.createElement('div'); notif.className = 'atk-up-notification';
-              notif.innerHTML = `🐍 Лже-Python побеждён!<br><span style="font-size:14px;color:#ccc;">Макс HP: 200<br>Прирост Вайбкодинга: +5<br>Новое заклинание: Code break</span>`;
-              document.body.appendChild(notif); setTimeout(() => notif.remove(), 3500);
-            }, 2000);
+              hideSpriteAndCleanup();
+              setTimeout(() => {
+                overlay.classList.remove('visible'); endText.innerHTML = '';
+                document.getElementById('crossBattleOverlay').classList.remove('visible');
+                document.getElementById('crossEnemyVisual').innerHTML = '';
+                currentBossBattle = null;
+                const notif = document.createElement('div'); notif.className = 'atk-up-notification';
+                notif.innerHTML = `🐍 Лже-Python побеждён!<br><span style="font-size:14px;color:#ccc;">Макс HP: 200<br>Прирост Вайбкодинга: +5<br>Новое заклинание: Code break</span>`;
+                document.body.appendChild(notif); setTimeout(() => notif.remove(), 3500);
+                // Возврат на empty-site после переигровки
+                showScreen('empty-site');
+                if (!document.getElementById('codeBackground').dataset.initialized) initCodeBackground();
+              }, 800);
+            }, 500);
           });
         }, 1500);
       });
     } else {
       typeText('Сгинь, как и другие...', endText, () => {
         setTimeout(() => {
-          overlay.classList.remove('visible'); endText.innerHTML = '';
-          document.getElementById('crossBattleOverlay').classList.remove('visible');
-          document.getElementById('crossEnemyVisual').innerHTML = '';
-          state.playerHp = state.playerMaxHp; state.playerVibe = 30;
-          setTimeout(() => startPythonBattle(), 300);
-        }, 2000);
+          hideSpriteAndCleanup();
+          setTimeout(() => {
+            overlay.classList.remove('visible'); endText.innerHTML = '';
+            document.getElementById('crossBattleOverlay').classList.remove('visible');
+            document.getElementById('crossEnemyVisual').innerHTML = '';
+            state.playerHp = state.playerMaxHp; state.playerVibe = 30;
+            setTimeout(() => startPythonBattle(), 300);
+          }, 800);
+        }, 500);
       });
     }
   }, 800);
@@ -1776,6 +2255,15 @@ function executeUnitySpell(spell) {
   if (state.playerVibe < cost) return;
   unityState.playerTurn = false; setCrossActionsEnabled(false); state.playerVibe -= cost;
   document.getElementById('crossMagicMenu').classList.remove('open');
+  
+  if (spell === 'adminskip') {
+    addCrossLog('Ты используешь Print(\'Admin skip\'). Мгновенная победа!', 'system');
+    unityState.hp = 0;
+    updateUnityUI();
+    endUnityBattle('victory');
+    return;
+  }
+  
   if (spell === 'codeball') {
     let dmg = getCodeballDamage();
     if (unityState.nextAttackDoubled) { dmg *= 2; unityState.nextAttackDoubled = false; addCrossLog(`Rewrite активирован! Урон удвоен!`, 'system'); }
@@ -1850,41 +2338,56 @@ function unityEnemyTurn() {
 function endUnityBattle(result) {
   unityState.battleOver = true; setCrossActionsEnabled(false);
   const unityLogo = document.getElementById('unityLogo');
-  if (unityLogo) { unityLogo.classList.remove('blinking'); if (result === 'victory') unityLogo.classList.add('defeated'); }
-  document.getElementById('crossEnemySection').classList.add('hidden-section');
-  document.getElementById('crossPlayerSection').classList.add('hidden-section');
-  document.getElementById('crossBattleLog').classList.add('hidden-section');
+  if (unityLogo && result === 'victory') unityLogo.classList.remove('blinking');
+  
+  const hideSpriteAndCleanup = () => {
+    document.getElementById('crossEnemySection').classList.add('hidden-section');
+    document.getElementById('crossPlayerSection').classList.add('hidden-section');
+    document.getElementById('crossBattleLog').classList.add('hidden-section');
+  };
+  
   const overlay = document.getElementById('crossEndOverlay');
   const endText = document.getElementById('crossEndText');
   setTimeout(() => {
     overlay.classList.add('visible');
     if (result === 'victory') {
       state.unityDefeated = true; state.playerMaxVibe = 200; state.systemExitUnlocked = true; updateTooltips();
+      if (unityLogo) unityLogo.classList.add('defeated');
+      
       typeText('Я не справился...', endText, () => {
         setTimeout(() => {
           endText.innerHTML = '';
           typeText('Но против неё ты не выстоишь...', endText, () => {
             setTimeout(() => {
-              overlay.classList.remove('visible'); endText.innerHTML = '';
-              document.getElementById('crossBattleOverlay').classList.remove('visible');
-              document.getElementById('crossEnemyVisual').innerHTML = '';
-              currentBossBattle = null; state.protectionDisabled = false; updateTooltips();
-              const notif = document.createElement('div'); notif.className = 'atk-up-notification';
-              notif.innerHTML = `🎮 Лже-Unity побеждён!<br><span style="font-size:14px;color:#ccc;">Макс Вайбкодинг: 200<br>Новое заклинание: SystemExit</span>`;
-              document.body.appendChild(notif); setTimeout(() => notif.remove(), 3500);
-            }, 2000);
+              hideSpriteAndCleanup();
+              setTimeout(() => {
+                overlay.classList.remove('visible'); endText.innerHTML = '';
+                document.getElementById('crossBattleOverlay').classList.remove('visible');
+                document.getElementById('crossEnemyVisual').innerHTML = '';
+                currentBossBattle = null; state.protectionDisabled = false; updateTooltips();
+                const notif = document.createElement('div'); notif.className = 'atk-up-notification';
+                notif.innerHTML = `🎮 Лже-Unity побеждён!<br><span style="font-size:14px;color:#ccc;">Макс Вайбкодинг: 200<br>Новое заклинание: SystemExit</span>`;
+                document.body.appendChild(notif); setTimeout(() => notif.remove(), 3500);
+                // Возврат на empty-site после переигровки
+                showScreen('empty-site');
+                if (!document.getElementById('codeBackground').dataset.initialized) initCodeBackground();
+              }, 800);
+            }, 500);
           });
         }, 1500);
       });
     } else {
       typeText('Прощай...', endText, () => {
         setTimeout(() => {
-          overlay.classList.remove('visible'); endText.innerHTML = '';
-          document.getElementById('crossBattleOverlay').classList.remove('visible');
-          document.getElementById('crossEnemyVisual').innerHTML = '';
-          state.playerHp = state.playerMaxHp; state.playerVibe = 30; state.protectionDisabled = false;
-          setTimeout(() => startUnityBattle(), 300);
-        }, 2000);
+          hideSpriteAndCleanup();
+          setTimeout(() => {
+            overlay.classList.remove('visible'); endText.innerHTML = '';
+            document.getElementById('crossBattleOverlay').classList.remove('visible');
+            document.getElementById('crossEnemyVisual').innerHTML = '';
+            state.playerHp = state.playerMaxHp; state.playerVibe = 30; state.protectionDisabled = false;
+            setTimeout(() => startUnityBattle(), 300);
+          }, 800);
+        }, 500);
       });
     }
   }, 800);
